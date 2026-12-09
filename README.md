@@ -1,0 +1,51 @@
+# Matchday football predictor
+
+A browser-based football outcome predictor for the Premier League, La Liga, and Serie A. It estimates:
+
+- Home win, draw, and away win (1X2)
+- Both teams to score
+- Over/under a configurable goal line
+
+It uses smoothed home/away scoring and conceding rates with independent Poisson goal distributions. Estimates are probabilities, not guarantees; the model does not account for lineups, injuries, or live odds.
+
+## Run locally
+
+Requirements: Windows PowerShell 5.1 or PowerShell 7.
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\serve-local.ps1
+```
+
+Open [http://localhost:8765](http://localhost:8765), load upcoming fixtures, then choose a fixture. The browser loads six seasons of results from [OpenFootball](https://github.com/openfootball/football.json) and calculates the prediction locally. You can optionally upload your own results CSV with `Date`, `HomeTeam`, `AwayTeam`, `FTHG`, and `FTAG` columns, or the supported lowercase aliases.
+
+The local server reads public 1xBet league pages for fixture metadata only. It does not sign in, use internal endpoints, or retrieve odds. The server is localhost-only and is not a public deployment.
+
+## Publish with GitHub Pages
+
+The Pages build runs from GitHub Actions and publishes the static `index.html`. Predictions run in the visitor's browser; no PowerShell API server is required. The workflow refreshes a static fixture snapshot from public 1xBet league pages on every deploy and hourly thereafter. If the scheduled workflow cannot reach those pages, the last published site remains available until a successful build.
+
+1. Create a GitHub repository and push this project to its `main` branch.
+2. In the repository, open **Settings → Pages** and choose **GitHub Actions** as the build and deployment source.
+3. Run the **Publish Matchday to GitHub Pages** workflow, or wait for the next hourly run.
+4. Open the Pages URL shown in the workflow's deployment summary.
+
+The static site loads six seasons of results per competition directly from [OpenFootball's CC0 public-domain data](https://github.com/openfootball/football.json). It does not copy those results into this repository. Fixture pages are fetched only during the GitHub Actions build; the public site shows the last successful snapshot time.
+
+## CLI backtests
+
+The PowerShell CLI can backtest or predict from a local match-results CSV. Supported schemas are `Date,HomeTeam,AwayTeam,FTHG,FTAG` and `date,home_team,away_team,fthg,ftag`.
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\football-predictor.ps1 -Action Backtest -HistoryPath .\matches.csv
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\football-predictor.ps1 -Action Predict -HistoryPath .\matches.csv -HomeTeam "Arsenal" -AwayTeam "Chelsea"
+```
+
+The original English Premier League baseline on the pinned dataset scored 49.5% 1X2, 51.9% BTTS, and 54.2% over/under accuracy on a chronological 80/20 holdout. Those historical metrics do not guarantee future results and are not a performance claim for every league.
+
+## Tests
+
+Run the dependency-free CLI smoke tests:
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\smoke-test.ps1
+```

@@ -1,0 +1,781 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>Matchday | Football probabilities</title>
+  <style>
+    :root {
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+      color: #eef4ed;
+      background: #101914;
+      font-synthesis: none;
+      text-rendering: optimizeLegibility;
+      --muted: #9aa99e;
+      --line: #2a3930;
+      --panel: #17231c;
+      --green: #b7f36b;
+      --green-dark: #4a7132;
+      --amber: #f0c879;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background:
+        radial-gradient(ellipse at 86% 0%, rgba(86, 126, 62, .18), transparent 38rem),
+        #101914;
+    }
+    button, input, select { font: inherit; }
+    .shell { max-width: 1120px; margin: 0 auto; padding: 28px 24px 64px; }
+    .topline { display: flex; justify-content: space-between; align-items: center; }
+    .brand { display: flex; align-items: center; gap: 10px; font-size: 13px; font-weight: 750; letter-spacing: .13em; }
+    .brand-mark { width: 28px; height: 28px; border: 1px solid #5c7c4c; border-radius: 50%; display: grid; place-items: center; color: var(--green); font-size: 11px; }
+    .local-tag { color: var(--muted); font-size: 12px; }
+    .hero { padding: 66px 0 42px; max-width: 720px; }
+    .eyebrow { color: var(--green); text-transform: uppercase; font-size: 11px; font-weight: 750; letter-spacing: .16em; }
+    h1 { margin: 13px 0 14px; font-size: clamp(38px, 6vw, 66px); line-height: .99; letter-spacing: -.055em; font-weight: 720; }
+    .hero p { color: #afbbb1; line-height: 1.65; max-width: 570px; margin: 0; font-size: 15px; }
+    .layout { display: grid; grid-template-columns: minmax(290px, .84fr) minmax(390px, 1.16fr); gap: 18px; align-items: start; }
+    .upcoming { padding: 21px 23px; margin-bottom: 18px; }
+    .upcoming-top { display: flex; justify-content: space-between; align-items: center; gap: 16px; }
+    .upcoming-title { margin: 0; font-size: 15px; }
+    .upcoming-actions { display: flex; align-items: center; gap: 10px; }
+    .refresh {
+      border: 1px solid #536a4c; border-radius: 8px; padding: 9px 12px;
+      color: var(--green); background: #1b2a1e; font-weight: 650; font-size: 11px; cursor: pointer;
+    }
+    .refresh:disabled { opacity: .5; cursor: wait; }
+    .league-filter { width: auto; min-width: 150px; min-height: 36px; padding: 7px 10px; font-size: 11px; }
+    .fixture-status { min-height: 18px; color: var(--muted); font-size: 11px; margin: 12px 0 0; }
+    .fixture-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 9px; margin-top: 8px; }
+    .fixture-card { border: 1px solid #2d3d32; border-radius: 9px; padding: 12px; background: #111a14; min-width: 0; }
+    .fixture-meta { display: flex; justify-content: space-between; gap: 8px; color: #a4b39f; font-size: 10px; margin-bottom: 9px; }
+    .fixture-teams { color: #e8eee8; font-size: 12px; font-weight: 650; line-height: 1.45; min-height: 34px; }
+    .use-fixture {
+      width: 100%; margin-top: 10px; border: 1px solid #405344; border-radius: 7px;
+      color: #dce8d8; background: #1a281e; padding: 7px; font-size: 10px; cursor: pointer;
+    }
+    .use-fixture:hover:not(:disabled) { border-color: #8eb569; }
+    .use-fixture:disabled { opacity: .45; cursor: not-allowed; }
+    .fixture-note { color: #829087; font-size: 10px; line-height: 1.5; margin: 12px 0 0; }
+    .fixture-link { display: inline-block; margin-top: 10px; color: #b5d895; text-decoration: none; font-size: 10px; }
+    .fixture-link:hover { text-decoration: underline; }
+    .panel { background: rgba(23, 35, 28, .92); border: 1px solid var(--line); border-radius: 16px; }
+    .form-panel { padding: 24px; }
+    .panel-heading { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 20px; }
+    .panel-heading h2 { font-size: 16px; margin: 0; letter-spacing: -.02em; }
+    .step { font-size: 11px; color: #809187; letter-spacing: .1em; }
+    .field { margin-top: 17px; }
+    label { display: block; color: #bec9c0; font-size: 12px; margin-bottom: 8px; }
+    input[type=file], select, input[type=number] {
+      color: #eef4ed; background: #111a14; border: 1px solid #34463a; border-radius: 9px;
+      min-height: 43px; width: 100%; padding: 10px 12px; outline: none;
+    }
+    input[type=file] { padding: 8px; color: var(--muted); font-size: 12px; }
+    input[type=file]::file-selector-button { border: 0; background: #293a2d; color: #e7f2e7; border-radius: 6px; padding: 7px 10px; margin-right: 10px; cursor: pointer; }
+    select:focus, input:focus { border-color: #9cce6a; box-shadow: 0 0 0 3px rgba(183, 243, 107, .1); }
+    select:disabled { opacity: .48; }
+    .teams { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .hint { margin: 7px 0 0; color: #829087; font-size: 11px; line-height: 1.5; }
+    .file-status { min-height: 16px; }
+    .submit {
+      width: 100%; border: 0; border-radius: 9px; margin-top: 23px; padding: 13px;
+      background: var(--green); color: #172214; font-weight: 760; cursor: pointer; transition: transform .15s, background .15s;
+    }
+    .submit:hover:not(:disabled) { transform: translateY(-1px); background: #c9ff8c; }
+    .submit:disabled { opacity: .48; cursor: wait; }
+    .privacy { border-top: 1px solid var(--line); margin-top: 18px; padding-top: 14px; color: #89978d; font-size: 11px; line-height: 1.55; }
+    .results { padding: 24px; min-height: 410px; }
+    .results-empty { min-height: 350px; display: grid; place-items: center; text-align: center; color: #829087; }
+    .empty-icon { width: 64px; height: 64px; margin: 0 auto 15px; border: 1px solid #36473b; border-radius: 50%; display: grid; place-items: center; color: var(--green); font-size: 25px; }
+    .empty-title { color: #dce5dc; font-size: 14px; margin-bottom: 6px; }
+    .empty-copy { font-size: 12px; line-height: 1.55; max-width: 260px; }
+    .result-content[hidden], .results-empty[hidden] { display: none; }
+    .match-title { margin: 0; font-size: 21px; letter-spacing: -.03em; }
+    .match-subtitle { margin: 6px 0 22px; color: var(--muted); font-size: 12px; }
+    .result-section { padding: 18px 0; border-top: 1px solid var(--line); }
+    .section-label { display: flex; justify-content: space-between; margin-bottom: 15px; color: #bec9c0; font-size: 12px; }
+    .section-label span:last-child { color: #829087; font-size: 11px; }
+    .outcomes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+    .outcome { padding: 12px; background: #111a14; border: 1px solid #29382e; border-radius: 10px; }
+    .outcome.is-pick { border-color: #759b57; background: #1d2b1f; }
+    .outcome-name { font-size: 11px; color: var(--muted); }
+    .outcome-value { margin-top: 7px; font-size: 22px; font-weight: 720; letter-spacing: -.04em; }
+    .bar { height: 4px; background: #29382e; border-radius: 9px; margin-top: 11px; overflow: hidden; }
+    .bar-fill { height: 100%; width: 0; background: var(--green); border-radius: inherit; transition: width .25s; }
+    .binary-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .binary { display: flex; justify-content: space-between; gap: 10px; align-items: center; padding: 13px; background: #111a14; border: 1px solid #29382e; border-radius: 9px; font-size: 12px; }
+    .binary strong { font-size: 16px; }
+    .expected { display: flex; justify-content: space-between; padding-top: 15px; border-top: 1px solid var(--line); color: var(--muted); font-size: 12px; }
+    .expected strong { color: #eef4ed; font-size: 14px; }
+    .message { min-height: 20px; margin-top: 12px; color: var(--amber); font-size: 12px; line-height: 1.5; }
+    .source { color: #7f8e83; font-size: 11px; line-height: 1.6; margin: 20px 2px 0; }
+    a { color: #b5d895; }
+    @media (max-width: 800px) {
+      .hero { padding: 48px 0 30px; }
+      .layout { grid-template-columns: 1fr; }
+      .fixture-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .results { min-height: 340px; }
+      .results-empty { min-height: 270px; }
+    }
+    @media (max-width: 460px) {
+      .shell { padding: 20px 15px 40px; }
+      .upcoming { padding: 17px; }
+      .upcoming-top { align-items: flex-start; flex-direction: column; }
+      .upcoming-actions { width: 100%; }
+      .league-filter { flex: 1; min-width: 0; }
+      .fixture-grid { grid-template-columns: 1fr; }
+      .form-panel, .results { padding: 18px; }
+      .outcomes { gap: 6px; }
+      .outcome { padding: 10px 8px; }
+      .outcome-value { font-size: 19px; }
+    }
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <header class="topline">
+      <div class="brand"><span class="brand-mark">M</span><span>MATCHDAY / MODEL LAB</span></div>
+      <div class="local-tag">LOCAL APP &middot; YOUR DATA STAYS HERE</div>
+    </header>
+
+    <section class="hero">
+      <div class="eyebrow">A data-led match preview</div>
+      <h1>Read the match<br>before kickoff.</h1>
+      <p>Choose an upcoming fixture to load league history and estimate the result, both teams to score, and total goals.</p>
+    </section>
+
+    <section class="panel upcoming" aria-label="Upcoming 1xBet fixtures">
+      <div class="upcoming-top">
+        <h2 class="upcoming-title">Upcoming fixtures</h2>
+        <div class="upcoming-actions">
+          <select class="league-filter" id="league-filter" aria-label="Filter fixtures by league" disabled>
+            <option value="">All three leagues</option>
+          </select>
+          <button class="refresh" id="load-fixtures" type="button">Load from 1xBet</button>
+        </div>
+      </div>
+      <p class="fixture-status" id="fixture-status" role="status" aria-live="polite">Fixtures are loaded only when you request them.</p>
+      <div class="fixture-grid" id="fixture-grid"></div>
+      <p class="fixture-note">Reads public fixture metadata for the Premier League, La Liga, and Serie A. Odds are not included in that public metadata; use the 1xBet link to check current prices.</p>
+    </section>
+
+    <div class="layout">
+      <form class="panel form-panel" id="prediction-form">
+        <div class="panel-heading"><h2>Build a prediction</h2><span class="step">01 / FIXTURE</span></div>
+        <div class="field">
+          <label for="history-file">Optional historical results CSV</label>
+          <input id="history-file" type="file" accept=".csv,text/csv">
+          <p class="hint file-status" id="file-status" aria-live="polite">League history loads automatically for listed fixtures. Upload a CSV to use your own results.</p>
+        </div>
+        <div class="teams">
+          <div class="field">
+            <label for="home-team">Home team</label>
+            <select id="home-team" disabled required><option value="">Choose team</option></select>
+          </div>
+          <div class="field">
+            <label for="away-team">Away team</label>
+            <select id="away-team" disabled required><option value="">Choose team</option></select>
+          </div>
+        </div>
+        <div class="field">
+          <label for="goal-line">Goals line</label>
+          <input id="goal-line" type="number" min="0.5" max="10" step="0.5" value="2.5" required>
+          <p class="hint">Over is the probability of total goals strictly above this line.</p>
+        </div>
+        <button class="submit" id="submit-button" type="submit" disabled>Calculate probabilities</button>
+        <div class="message" id="form-message" role="status" aria-live="polite"></div>
+        <div class="privacy">Predictions are calculated in your browser. No selected teams or uploaded CSV are sent to a prediction server.</div>
+      </form>
+
+      <section class="panel results" aria-live="polite" aria-label="Prediction results">
+        <div class="results-empty" id="results-empty">
+          <div>
+            <div class="empty-icon" aria-hidden="true">&rarr;</div>
+            <div class="empty-title">Your match outlook will appear here</div>
+            <div class="empty-copy">Choose a results file and teams to calculate the three markets.</div>
+          </div>
+        </div>
+        <div class="result-content" id="result-content" hidden>
+          <h2 class="match-title" id="match-title"></h2>
+          <p class="match-subtitle">Model estimate &middot; probabilities, not guarantees</p>
+          <div class="result-section">
+            <div class="section-label"><span>Full-time result</span><span id="result-pick"></span></div>
+            <div class="outcomes">
+              <div class="outcome" id="home-outcome"><div class="outcome-name">Home win</div><div class="outcome-value" id="home-prob"></div><div class="bar"><div class="bar-fill" id="home-bar"></div></div></div>
+              <div class="outcome" id="draw-outcome"><div class="outcome-name">Draw</div><div class="outcome-value" id="draw-prob"></div><div class="bar"><div class="bar-fill" id="draw-bar"></div></div></div>
+              <div class="outcome" id="away-outcome"><div class="outcome-name">Away win</div><div class="outcome-value" id="away-prob"></div><div class="bar"><div class="bar-fill" id="away-bar"></div></div></div>
+            </div>
+          </div>
+          <div class="result-section">
+            <div class="section-label"><span>Both teams to score</span><span id="btts-pick"></span></div>
+            <div class="binary-grid">
+              <div class="binary"><span>Yes</span><strong id="btts-yes"></strong></div>
+              <div class="binary"><span>No</span><strong id="btts-no"></strong></div>
+            </div>
+          </div>
+          <div class="result-section">
+            <div class="section-label"><span>Over / under <span id="line-label"></span></span><span id="goals-pick"></span></div>
+            <div class="binary-grid">
+              <div class="binary"><span>Over</span><strong id="over-prob"></strong></div>
+              <div class="binary"><span>Under</span><strong id="under-prob"></strong></div>
+            </div>
+          </div>
+          <div class="expected"><span>Expected goals</span><strong id="expected-goals"></strong></div>
+        </div>
+      </section>
+    </div>
+
+    <p class="source">Model: smoothed home/away scoring and conceding rates with independent Poisson goal distributions. Historical match data is provided by <a href="https://github.com/openfootball/football.json" target="_blank" rel="noopener noreferrer">OpenFootball</a> (CC0). Estimates are probabilities, not guarantees; the model does not account for lineups, injuries, or live odds.</p>
+  </main>
+  <script>
+    const form = document.getElementById('prediction-form');
+    const fileInput = document.getElementById('history-file');
+    const homeSelect = document.getElementById('home-team');
+    const awaySelect = document.getElementById('away-team');
+    const submitButton = document.getElementById('submit-button');
+    const fileStatus = document.getElementById('file-status');
+    const formMessage = document.getElementById('form-message');
+    const loadFixturesButton = document.getElementById('load-fixtures');
+    const leagueFilter = document.getElementById('league-filter');
+    const fixtureStatus = document.getElementById('fixture-status');
+    const fixtureGrid = document.getElementById('fixture-grid');
+    const maxFileBytes = 10 * 1024 * 1024;
+    let historyMatches = [];
+    let availableTeams = new Set();
+    let upcomingFixtures = [];
+    let historyLeague = '';
+    let historyIsManual = false;
+    let historyLoadPromise = null;
+    const historySources = {
+      'Premier League': 'en.1.json',
+      'La Liga': 'es.1.json',
+      'Serie A': 'it.1.json'
+    };
+    const teamAliases = {
+      'La Liga': {
+        'Athletic Bilbao': 'Athletic Club',
+        'Racing de Santander': 'Real Racing Club de Santander',
+        'Rayo Vallecano': 'Rayo Vallecano de Madrid',
+        'Real Betis': 'Real Betis Balompié'
+      },
+      'Serie A': {
+        'Bologna 1909': 'Bologna FC 1909',
+        'Como': 'Como 1907',
+        'Inter': 'FC Internazionale Milano',
+        'Inter Milan': 'FC Internazionale Milano',
+        'Milan': 'AC Milan',
+        'Unione Venezia': 'Venezia FC'
+      }
+    };
+
+    function parseCsv(text) {
+      const records = [];
+      let record = [];
+      let field = '';
+      let quoted = false;
+      for (let i = 0; i < text.length; i++) {
+        const char = text[i];
+        if (quoted) {
+          if (char === '"' && text[i + 1] === '"') {
+            field += '"';
+            i++;
+          } else if (char === '"') {
+            quoted = false;
+          } else {
+            field += char;
+          }
+        } else if (char === '"') {
+          quoted = true;
+        } else if (char === ',') {
+          record.push(field);
+          field = '';
+        } else if (char === '\n' || char === '\r') {
+          if (char === '\r' && text[i + 1] === '\n') i++;
+          record.push(field);
+          if (record.some(value => value.trim() !== '')) records.push(record);
+          record = [];
+          field = '';
+        } else {
+          field += char;
+        }
+      }
+      if (quoted) throw new Error('CSV contains an unclosed quoted field.');
+      record.push(field);
+      if (record.some(value => value.trim() !== '')) records.push(record);
+      return records;
+    }
+
+    function syncPredictionButton() {
+      const home = homeSelect.value;
+      const away = awaySelect.value;
+      const selected = Boolean(home && away && home !== away);
+      const hasHistory = availableTeams.has(home) && availableTeams.has(away);
+      const fixture = getSelectedFixture();
+      const historyMatchesFixture = Boolean(fixture && historyLeague === fixture.League && !historyIsManual);
+      submitButton.disabled = historyMatches.length === 0 || !selected || !(hasHistory || historyMatchesFixture);
+      if (selected && historyMatches.length === 0 && fixture && historySources[fixture.League]) {
+        formMessage.textContent = `Loading ${fixture.League} history...`;
+      } else if (selected && historyMatches.length === 0) {
+        formMessage.textContent = 'Upload historical results from this fixture’s league before calculating a prediction.';
+      } else if (selected && !hasHistory && !historyMatchesFixture) {
+        formMessage.textContent = 'Upload historical results from this fixture’s league, including both teams, before predicting.';
+      } else if (
+        /^Loading .+ history\.\.\.$/.test(formMessage.textContent) ||
+        formMessage.textContent.startsWith('Upload historical results')
+      ) {
+        formMessage.textContent = '';
+      }
+    }
+
+    function getSelectedFixture() {
+      return upcomingFixtures.find(item => item.HomeTeam === homeSelect.value && item.AwayTeam === awaySelect.value);
+    }
+
+    function normalizeTeamName(name) {
+      return name.normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .toLowerCase()
+        .replace(/&/g, ' and ')
+        .replace(/[^a-z0-9]+/g, ' ')
+        .trim()
+        .split(/\s+/)
+        .filter(token => !['ac', 'afc', 'as', 'bc', 'cf', 'club', 'de', 'del', 'fc', 'real', 'sc', 'ss', 'the', 'us'].includes(token))
+        .join('');
+    }
+
+    function applyHistory(matches, sourceName, league, isManual) {
+      if (matches.length === 0) throw new Error('Historical data contains no completed matches.');
+      historyMatches = matches;
+      historyLeague = league;
+      historyIsManual = isManual;
+      availableTeams = new Set(matches.flatMap(match => [match.homeTeam, match.awayTeam]));
+      updateTeams([...availableTeams].sort((a, b) => a.localeCompare(b)));
+      fileStatus.textContent = `${matches.length} match results loaded from ${sourceName}.`;
+    }
+
+    function parseManualHistory(content) {
+      const rows = parseCsv(content);
+      if (rows.length < 2) throw new Error('CSV contains no match rows.');
+      const headers = rows[0].map(value => value.trim().replace(/^\uFEFF/, '').toLowerCase());
+      const dateIndex = headers.findIndex(value => ['date'].includes(value));
+      const homeIndex = headers.findIndex(value => ['hometeam', 'home_team'].includes(value));
+      const awayIndex = headers.findIndex(value => ['awayteam', 'away_team'].includes(value));
+      const homeGoalsIndex = headers.findIndex(value => ['fthg', 'fulltimehomegoals'].includes(value));
+      const awayGoalsIndex = headers.findIndex(value => ['ftag', 'fulltimeawaygoals'].includes(value));
+      if ([dateIndex, homeIndex, awayIndex, homeGoalsIndex, awayGoalsIndex].some(index => index < 0)) {
+        throw new Error('CSV needs Date, HomeTeam/AwayTeam, and FTHG/FTAG columns (or their supported lowercase aliases).');
+      }
+      const matches = [];
+      for (const row of rows.slice(1)) {
+        const home = (row[homeIndex] || '').trim();
+        const away = (row[awayIndex] || '').trim();
+        const date = (row[dateIndex] || '').trim();
+        const homeGoalsText = (row[homeGoalsIndex] || '').trim();
+        const awayGoalsText = (row[awayGoalsIndex] || '').trim();
+        if (!homeGoalsText || !awayGoalsText) continue;
+        const homeGoals = Number(homeGoalsText);
+        const awayGoals = Number(awayGoalsText);
+        if (!home || !away || !date || !Number.isInteger(homeGoals) || homeGoals < 0 || !Number.isInteger(awayGoals) || awayGoals < 0) {
+          throw new Error('CSV contains an invalid completed match row.');
+        }
+        matches.push({ date, homeTeam: home, awayTeam: away, homeGoals, awayGoals });
+      }
+      return matches;
+    }
+
+    async function loadLeagueHistory(league) {
+      if (historyMatches.length && historyLeague === league && !historyIsManual) return true;
+      if (historyLoadPromise) return historyLoadPromise;
+      const fileName = historySources[league];
+      if (!fileName) return false;
+      historyLoadPromise = (async () => {
+        fileStatus.textContent = `Loading ${league} historical results...`;
+        fileInput.disabled = true;
+        let loadError = '';
+        try {
+          const currentYear = new Date().getUTCFullYear();
+          const currentSeasonStart = new Date().getUTCMonth() >= 6 ? currentYear : currentYear - 1;
+          const seasonStarts = Array.from({ length: 6 }, (_, index) => currentSeasonStart - 5 + index);
+          const seasons = seasonStarts.map(startYear => `${startYear}-${String(startYear + 1).slice(-2)}`);
+          const seasonData = await Promise.all(seasons.map(async season => {
+            const url = `https://raw.githubusercontent.com/openfootball/football.json/master/${season}/${fileName}`;
+            const response = await fetch(url, { cache: 'no-store' });
+            if (!response.ok) throw new Error(`Could not load ${league} history for ${season} (HTTP ${response.status}).`);
+            const data = await response.json();
+            if (!Array.isArray(data.matches)) throw new Error(`The ${league} dataset for ${season} has an unexpected format.`);
+            return data.matches;
+          }));
+          const matches = [];
+          for (const seasonMatches of seasonData) {
+            for (const match of seasonMatches) {
+              const score = match.score?.ft;
+              if (!Array.isArray(score) || score.length < 2 || score[0] == null || score[1] == null) continue;
+              const homeGoals = Number(score[0]);
+              const awayGoals = Number(score[1]);
+              if (!Number.isInteger(homeGoals) || homeGoals < 0 || !Number.isInteger(awayGoals) || awayGoals < 0) continue;
+              if (!match.team1 || !match.team2 || !match.date) continue;
+              matches.push({
+                date: match.date,
+                homeTeam: match.team1,
+                awayTeam: match.team2,
+                homeGoals,
+                awayGoals
+              });
+            }
+          }
+          applyHistory(matches, `OpenFootball ${seasons[0]} to ${seasons[seasons.length - 1]}`, league, false);
+          return true;
+        } catch (error) {
+          fileStatus.textContent = '';
+          loadError = error.message;
+          return false;
+        } finally {
+          historyLoadPromise = null;
+          fileInput.disabled = false;
+          syncPredictionButton();
+          if (loadError) formMessage.textContent = loadError;
+          if (!loadError) loadHistoryForSelectedFixture();
+        }
+      })();
+      return historyLoadPromise;
+    }
+
+    function loadHistoryForSelectedFixture() {
+      const fixture = getSelectedFixture();
+      if (
+        fixture &&
+        historySources[fixture.League] &&
+        !historyIsManual &&
+        historyLeague !== fixture.League
+      ) {
+        void loadLeagueHistory(fixture.League);
+      }
+    }
+
+    function updateTeams(names) {
+      availableTeams = new Set(names);
+      renderTeamOptions();
+      syncPredictionButton();
+    }
+
+    function renderTeamOptions() {
+      const selectedValues = [homeSelect.value, awaySelect.value];
+      const fixtureTeams = upcomingFixtures.flatMap(item => [item.HomeTeam, item.AwayTeam]);
+      const names = [...new Set([...fixtureTeams, ...availableTeams])].sort((a, b) => a.localeCompare(b));
+      for (const select of [homeSelect, awaySelect]) {
+        select.replaceChildren(new Option('Choose team', ''));
+        for (const name of names) select.add(new Option(name, name));
+        select.disabled = names.length === 0;
+      }
+      for (const [index, select] of [homeSelect, awaySelect].entries()) {
+        if (names.includes(selectedValues[index])) select.value = selectedValues[index];
+      }
+    }
+
+    function renderFixtures() {
+      const selectedLeague = leagueFilter.value;
+      const visibleFixtures = upcomingFixtures.filter(item => !selectedLeague || item.League === selectedLeague);
+      fixtureGrid.replaceChildren();
+      if (visibleFixtures.length === 0) {
+        fixtureStatus.textContent = upcomingFixtures.length ? 'No upcoming fixtures for this league.' : 'No future fixtures were listed for these leagues.';
+        return;
+      }
+
+      for (const item of visibleFixtures) {
+        const card = document.createElement('article');
+        card.className = 'fixture-card';
+        const meta = document.createElement('div');
+        meta.className = 'fixture-meta';
+        const leagueName = document.createElement('span');
+        leagueName.textContent = item.League;
+        const kickoff = document.createElement('time');
+        kickoff.dateTime = item.KickoffUtc;
+        kickoff.textContent = new Date(item.KickoffUtc).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+        meta.append(leagueName, kickoff);
+
+        const teams = document.createElement('div');
+        teams.className = 'fixture-teams';
+        teams.textContent = `${item.HomeTeam} vs ${item.AwayTeam}`;
+        const source = document.createElement('a');
+        source.className = 'fixture-link';
+        source.href = item.SourceUrl;
+        source.target = '_blank';
+        source.rel = 'noopener noreferrer';
+        source.textContent = 'View odds on 1xBet';
+        const choose = document.createElement('button');
+        choose.className = 'use-fixture';
+        choose.type = 'button';
+        choose.textContent = 'Use fixture';
+        choose.addEventListener('click', () => {
+          for (const [select, team] of [[homeSelect, item.HomeTeam], [awaySelect, item.AwayTeam]]) {
+            if (![...select.options].some(option => option.value === team)) {
+              select.add(new Option(team, team));
+            }
+            select.value = team;
+          }
+          syncPredictionButton();
+          if (!submitButton.disabled) {
+            formMessage.textContent = `${item.League} fixture selected.`;
+          }
+          loadHistoryForSelectedFixture();
+          homeSelect.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        });
+        card.append(meta, teams, source, choose);
+        fixtureGrid.append(card);
+      }
+      fixtureStatus.textContent = `${visibleFixtures.length} upcoming ${visibleFixtures.length === 1 ? 'fixture' : 'fixtures'} · public page data`;
+    }
+
+    loadFixturesButton.addEventListener('click', async () => {
+      loadFixturesButton.disabled = true;
+      loadFixturesButton.textContent = 'Loading...';
+      fixtureStatus.textContent = 'Loading the latest public fixture snapshot...';
+      fixtureGrid.replaceChildren();
+      try {
+        const fixtureUrl = ['localhost', '127.0.0.1'].includes(location.hostname)
+          ? '/api/fixtures'
+          : new URL('data/fixtures.json', document.baseURI).toString();
+        const response = await fetch(fixtureUrl, { cache: 'no-store' });
+        const payload = await response.json();
+        if (!response.ok) throw new Error(payload.error || 'Could not load fixtures.');
+        upcomingFixtures = payload.Fixtures || payload.fixtures || [];
+        const fetchedAt = payload.FetchedAtUtc || payload.fetchedAtUtc || payload.generatedAt;
+        const leagues = [...new Set(upcomingFixtures.map(item => item.League))].sort();
+        leagueFilter.replaceChildren(new Option('All three leagues', ''));
+        for (const league of leagues) leagueFilter.add(new Option(league, league));
+        leagueFilter.disabled = false;
+        renderTeamOptions();
+        renderFixtures();
+        if (fetchedAt) {
+          fixtureStatus.textContent += ` · refreshed ${new Date(fetchedAt).toLocaleTimeString()}`;
+        }
+      } catch (error) {
+        upcomingFixtures = [];
+        renderTeamOptions();
+        fixtureStatus.textContent = `Could not load 1xBet fixtures: ${error.message}`;
+      } finally {
+        loadFixturesButton.disabled = false;
+        loadFixturesButton.textContent = 'Refresh fixtures';
+      }
+    });
+
+    leagueFilter.addEventListener('change', renderFixtures);
+    homeSelect.addEventListener('change', () => {
+      syncPredictionButton();
+      loadHistoryForSelectedFixture();
+    });
+    awaySelect.addEventListener('change', () => {
+      syncPredictionButton();
+      loadHistoryForSelectedFixture();
+    });
+
+    fileInput.addEventListener('change', async () => {
+      historyMatches = [];
+      availableTeams = new Set();
+      historyLeague = '';
+      historyIsManual = false;
+      submitButton.disabled = true;
+      renderTeamOptions();
+      formMessage.textContent = '';
+      const file = fileInput.files[0];
+      if (!file) {
+        fileStatus.textContent = 'League history loads automatically for listed fixtures. Upload a CSV to use your own results.';
+        return;
+      }
+      historyIsManual = true;
+      if (file.size > maxFileBytes) {
+        fileStatus.textContent = 'File exceeds the 10 MB limit.';
+        return;
+      }
+      try {
+        const content = await file.text();
+        applyHistory(parseManualHistory(content), file.name, '', true);
+      } catch (error) {
+        fileStatus.textContent = '';
+        formMessage.textContent = error.message;
+      }
+    });
+
+    function percent(value) {
+      return `${(Number(value) * 100).toFixed(1)}%`;
+    }
+
+    function canonicalHistoricalTeam(name, league) {
+      if (availableTeams.has(name)) return name;
+      const candidates = availableTeams;
+      const alias = teamAliases[league]?.[name];
+      if (alias) {
+        const aliasMatch = [...candidates].find(team => normalizeTeamName(team) === normalizeTeamName(alias));
+        if (aliasMatch) return aliasMatch;
+      }
+      const normalized = normalizeTeamName(name);
+      const matches = [...candidates].filter(team => normalizeTeamName(team) === normalized);
+      return matches.length === 1 ? matches[0] : name;
+    }
+
+    function newGoalModel(matches, priorMatches) {
+      const teams = new Map();
+      let totalHomeGoals = 0;
+      let totalAwayGoals = 0;
+      const getStats = name => {
+        if (!teams.has(name)) {
+          teams.set(name, { homeGames: 0, homeScored: 0, homeConceded: 0, awayGames: 0, awayScored: 0, awayConceded: 0 });
+        }
+        return teams.get(name);
+      };
+      for (const match of matches) {
+        totalHomeGoals += match.homeGoals;
+        totalAwayGoals += match.awayGoals;
+        const homeStats = getStats(match.homeTeam);
+        const awayStats = getStats(match.awayTeam);
+        homeStats.homeGames++;
+        homeStats.homeScored += match.homeGoals;
+        homeStats.homeConceded += match.awayGoals;
+        awayStats.awayGames++;
+        awayStats.awayScored += match.awayGoals;
+        awayStats.awayConceded += match.homeGoals;
+      }
+      const homeMean = totalHomeGoals / matches.length;
+      const awayMean = totalAwayGoals / matches.length;
+      if (!Number.isFinite(homeMean) || homeMean <= 0 || !Number.isFinite(awayMean) || awayMean <= 0) {
+        throw new Error('Historical results do not have valid average goal rates.');
+      }
+      return { teams, homeMean, awayMean, priorMatches };
+    }
+
+    function getTeamRate(stats, gamesKey, goalsKey, leagueMean, priorMatches) {
+      const smoothedRate = (stats[goalsKey] + priorMatches * leagueMean) / (stats[gamesKey] + priorMatches);
+      return smoothedRate / leagueMean;
+    }
+
+    function getPoissonDistribution(lambda) {
+      if (!Number.isFinite(lambda) || lambda <= 0) throw new Error(`Invalid expected-goals rate: ${lambda}`);
+      const maxGoals = Math.max(15, Math.ceil(lambda + 10 * Math.sqrt(lambda + 1)));
+      const masses = new Array(maxGoals + 1);
+      masses[0] = Math.exp(-lambda);
+      for (let goals = 1; goals <= maxGoals; goals++) masses[goals] = masses[goals - 1] * lambda / goals;
+      const total = masses.reduce((sum, mass) => sum + mass, 0);
+      if (!Number.isFinite(total) || total <= 0) throw new Error('Could not normalize the goal probability distribution.');
+      return masses.map(mass => mass / total);
+    }
+
+    function calculatePrediction(matches, homeTeam, awayTeam, goalLine, league) {
+      const predictionHomeTeam = historyIsManual ? homeTeam : canonicalHistoricalTeam(homeTeam, league);
+      const predictionAwayTeam = historyIsManual ? awayTeam : canonicalHistoricalTeam(awayTeam, league);
+      const model = newGoalModel(matches, 5);
+      const homeStats = model.teams.get(predictionHomeTeam);
+      const awayStats = model.teams.get(predictionAwayTeam);
+      const homeAttack = homeStats ? getTeamRate(homeStats, 'homeGames', 'homeScored', model.homeMean, model.priorMatches) : 1;
+      const awayDefense = awayStats ? getTeamRate(awayStats, 'awayGames', 'awayConceded', model.homeMean, model.priorMatches) : 1;
+      const awayAttack = awayStats ? getTeamRate(awayStats, 'awayGames', 'awayScored', model.awayMean, model.priorMatches) : 1;
+      const homeDefense = homeStats ? getTeamRate(homeStats, 'homeGames', 'homeConceded', model.awayMean, model.priorMatches) : 1;
+      const expectedHomeGoals = model.homeMean * homeAttack * awayDefense;
+      const expectedAwayGoals = model.awayMean * awayAttack * homeDefense;
+      const homeDistribution = getPoissonDistribution(expectedHomeGoals);
+      const awayDistribution = getPoissonDistribution(expectedAwayGoals);
+      let homeWin = 0;
+      let draw = 0;
+      let awayWin = 0;
+      let bothTeamsToScore = 0;
+      let over = 0;
+      for (let homeGoals = 0; homeGoals < homeDistribution.length; homeGoals++) {
+        for (let awayGoals = 0; awayGoals < awayDistribution.length; awayGoals++) {
+          const probability = homeDistribution[homeGoals] * awayDistribution[awayGoals];
+          if (homeGoals > awayGoals) homeWin += probability;
+          else if (homeGoals === awayGoals) draw += probability;
+          else awayWin += probability;
+          if (homeGoals > 0 && awayGoals > 0) bothTeamsToScore += probability;
+          if (homeGoals + awayGoals > goalLine) over += probability;
+        }
+      }
+      const probabilities = [homeWin, draw, awayWin];
+      const picks = ['Home', 'Draw', 'Away'];
+      let resultIndex = 0;
+      for (let index = 1; index < probabilities.length; index++) {
+        if (probabilities[index] > probabilities[resultIndex]) resultIndex = index;
+      }
+      return {
+        HomeWinProbability: homeWin,
+        DrawProbability: draw,
+        AwayWinProbability: awayWin,
+        ResultPick: picks[resultIndex],
+        BothTeamsToScoreYesProbability: bothTeamsToScore,
+        BothTeamsToScorePick: bothTeamsToScore >= 0.5 ? 'Yes' : 'No',
+        OverProbability: over,
+        OverUnderPick: over >= 0.5 ? 'Over' : 'Under',
+        ExpectedHomeGoals: expectedHomeGoals.toFixed(3),
+        ExpectedAwayGoals: expectedAwayGoals.toFixed(3)
+      };
+    }
+
+    function showPrediction(data, goalLine, homeTeam, awayTeam) {
+      const names = { Home: homeTeam, Away: awayTeam, Draw: 'Draw' };
+      document.getElementById('match-title').textContent = `${homeTeam} vs ${awayTeam}`;
+      document.getElementById('result-pick').textContent = `Most likely: ${names[data.ResultPick]}`;
+      const results = [
+        ['home', data.HomeWinProbability, data.ResultPick === 'Home'],
+        ['draw', data.DrawProbability, data.ResultPick === 'Draw'],
+        ['away', data.AwayWinProbability, data.ResultPick === 'Away']
+      ];
+      for (const [key, value, isPick] of results) {
+        document.getElementById(`${key}-prob`).textContent = percent(value);
+        document.getElementById(`${key}-bar`).style.width = `${Math.max(0, Math.min(100, Number(value) * 100))}%`;
+        document.getElementById(`${key}-outcome`).classList.toggle('is-pick', isPick);
+      }
+      const bttsYes = Number(data.BothTeamsToScoreYesProbability);
+      const over = Number(data.OverProbability);
+      document.getElementById('btts-pick').textContent = `Pick: ${data.BothTeamsToScorePick}`;
+      document.getElementById('btts-yes').textContent = percent(bttsYes);
+      document.getElementById('btts-no').textContent = percent(1 - bttsYes);
+      document.getElementById('line-label').textContent = goalLine;
+      document.getElementById('goals-pick').textContent = `Pick: ${data.OverUnderPick}`;
+      document.getElementById('over-prob').textContent = percent(over);
+      document.getElementById('under-prob').textContent = percent(1 - over);
+      document.getElementById('expected-goals').textContent = `${data.ExpectedHomeGoals} - ${data.ExpectedAwayGoals}`;
+      document.getElementById('results-empty').hidden = true;
+      document.getElementById('result-content').hidden = false;
+    }
+
+    form.addEventListener('submit', async event => {
+      event.preventDefault();
+      formMessage.textContent = '';
+      const homeTeam = homeSelect.value;
+      const awayTeam = awaySelect.value;
+      const selectedFixture = getSelectedFixture();
+      const historyMatchesFixture = Boolean(selectedFixture && historyLeague === selectedFixture.League && !historyIsManual);
+      const goalLine = Number(document.getElementById('goal-line').value);
+      if (historyMatches.length === 0 || !homeTeam || !awayTeam) {
+        formMessage.textContent = 'Choose a fixture and wait for its historical results to load.';
+        return;
+      }
+      if ((!availableTeams.has(homeTeam) || !availableTeams.has(awayTeam)) && !historyMatchesFixture) {
+        formMessage.textContent = 'Upload historical results from this fixture’s league, including both teams, before predicting.';
+        return;
+      }
+      if (homeTeam === awayTeam) {
+        formMessage.textContent = 'Choose two different teams.';
+        return;
+      }
+      if (!Number.isFinite(goalLine) || goalLine < 0.5 || goalLine > 10) {
+        formMessage.textContent = 'Enter a goals line from 0.5 to 10.';
+        return;
+      }
+      submitButton.disabled = true;
+      submitButton.textContent = 'Calculating...';
+      try {
+        const result = calculatePrediction(historyMatches, homeTeam, awayTeam, goalLine, historyLeague || selectedFixture?.League);
+        showPrediction(result, goalLine, homeTeam, awayTeam);
+      } catch (error) {
+        formMessage.textContent = error.message;
+      } finally {
+        submitButton.textContent = 'Calculate probabilities';
+        syncPredictionButton();
+      }
+    });
+  </script>
+</body>
+</html>

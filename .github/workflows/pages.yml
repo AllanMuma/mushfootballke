@@ -28,8 +28,17 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 20
-      - name: Fetch public fixture metadata
+      - name: Seed site with the last known fixture snapshot
+        run: |
+          mkdir -p site/data
+          cp data/fixtures.json site/data/fixtures.json
+      - name: Refresh public fixture metadata
+        id: fixture_refresh
+        continue-on-error: true
         run: node scripts/fetch-fixtures.mjs site/data/fixtures.json
+      - name: Report fixture refresh failure
+        if: steps.fixture_refresh.outcome == 'failure'
+        run: echo "::warning::1xBet did not provide public fixture metadata to this runner; deploying the last known fixture snapshot."
       - name: Assemble static site
         run: |
           mkdir -p site

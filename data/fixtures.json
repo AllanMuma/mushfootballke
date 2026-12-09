@@ -1,0 +1,153 @@
+{
+  "Source": "1xBet public league pages",
+  "FetchedAtUtc": "2026-12-09T15:48:07.300Z",
+  "Fixtures": [
+    {
+      "League": "La Liga",
+      "HomeTeam": "Rayo Vallecano",
+      "AwayTeam": "Athletic Bilbao",
+      "KickoffUtc": "2026-12-09T19:00:00.000Z",
+      "SourceUrl": "https://1xbet.com/en/line/football/127733-spain-la-liga/399372527-rayo-vallecano-athletic-bilbao"
+    },
+    {
+      "League": "Serie A",
+      "HomeTeam": "Udinese Calcio",
+      "AwayTeam": "Frosinone Calcio",
+      "KickoffUtc": "2026-12-11T19:45:00.000Z",
+      "SourceUrl": "https://1xbet.com/en/line/football/110163-italy-serie-a/397886461-udinese-calcio-frosinone-calcio"
+    },
+    {
+      "League": "La Liga",
+      "HomeTeam": "Elche",
+      "AwayTeam": "Sevilla",
+      "KickoffUtc": "2026-12-11T20:00:00.000Z",
+      "SourceUrl": "https://1xbet.com/en/line/football/127733-spain-la-liga/397884416-elche-sevilla"
+    },
+    {
+      "League": "La Liga",
+      "HomeTeam": "Levante UD",
+      "AwayTeam": "Deportivo Alaves",
+      "KickoffUtc": "2026-12-12T13:00:00.000Z",
+      "SourceUrl": "https://1xbet.com/en/line/football/127733-spain-la-liga/397884419-levante-ud-deportivo-alaves"
+    },
+    {
+      "League": "Serie A",
+      "HomeTeam": "Cagliari Calcio",
+      "AwayTeam": "Unione Venezia",
+      "KickoffUtc": "2026-12-12T14:00:00.000Z",
+      "SourceUrl": "https://1xbet.com/en/line/football/110163-italy-serie-a/397886462-cagliari-calcio-unione-venezia"
+    },
+    {
+      "League": "Premier League",
+      "HomeTeam": "Ipswich Town",
+      "AwayTeam": "Newcastle United",
+      "KickoffUtc": "2026-12-12T15:00:00.000Z",
+      "SourceUrl": "https://1xbet.com/en/line/football/88637-england-premier-league/397893590-ipswich-town-newcastle-united"
+    },
+    {
+      "League": "Premier League",
+      "HomeTeam": "Liverpool",
+      "AwayTeam": "Leeds United",
+      "KickoffUtc": "2026-12-12T15:00:00.000Z",
+      "SourceUrl": "https://1xbet.com/en/line/football/88637-england-premier-league/397893594-liverpool-leeds-united"
+    },
+    {
+      "League": "Premier League",
+      "HomeTeam": "Fulham",
+      "AwayTeam": "Brentford",
+      "KickoffUtc": "2026-12-12T15:00:00.000Z",
+      "SourceUrl": "https://1xbet.com/en/line/football/88637-england-premier-league/397893591-fulham-brentford"
+    },
+    {
+      "League": "La Liga",
+      "HomeTeam": "Villarreal",
+      "AwayTeam": "Rayo Vallecano",
+      "KickoffUtc": "2026-12-12T15:15:00.000Z",
+      "SourceUrl": "https://1xbet.com/en/line/football/127733-spain-la-liga/397884417-villarreal-rayo-vallecano"
+    },
+    {
+      "League": "Serie A",
+      "HomeTeam": "Lecce",
+      "AwayTeam": "Sassuolo Calcio",
+      "KickoffUtc": "2026-12-12T17:00:00.000Z",
+      "SourceUrl": "https://1xbet.com/en/line/football/110163-italy-serie-a/397886465-lecce-sassuolo-calcio"
+    },
+    {
+      "League": "La Liga",
+      "HomeTeam": "Malaga",
+      "AwayTeam": "Barcelona",
+      "KickoffUtc": "2026-12-12T17:30:00.000Z",
+      "SourceUrl": "https://1xbet.com/en/line/football/127733-spain-la-liga/397884423-malaga-barcelona"
+    },
+    {
+      "League": "Premier League",
+      "HomeTeam": "Manchester City",
+      "AwayTeam": "Chelsea",
+      "KickoffUtc": "2026-12-12T17:30:00.000Z",
+      "SourceUrl": "https://1xbet.com/en/line/football/88637-england-premier-league/397893593-manchester-city-chelsea"
+    },
+    {
+      "League": "Serie A",
+      "HomeTeam": "Como",
+      "AwayTeam": "Bologna 1909",
+      "KickoffUtc": "2026-12-12T19:45:00.000Z",
+      "SourceUrl": "https://1xbet.com/en/line/football/110163-italy-serie-a/397886468-como-bologna-1909"
+    },
+    {
+      "League": "La Liga",
+      "HomeTeam": "Real Betis",
+      "AwayTeam": "Racing de Santander",
+      "KickoffUtc": "2026-12-12T20:00:00.000Z",
+      "SourceUrl": "https://1xbet.com/en/line/football/127733-spain-la-liga/397884421-real-betis-racing-de-santander"
+    },
+    {
+      "League": "Serie A",
+      "HomeTeam": "Lazio",
+      "AwayTeam": "Roma",
+      "KickoffUtc": "2026-12-13T11:30:00.000Z",
+      "SourceUrl": "https://1xbet.com/en/line/football/110163-italy-serie-a/397891387-lazio-roma"
+    },
+    {
+      "League": "La Liga",
+      "HomeTeam": "Atletico Madrid",
+      "AwayTeam": "Valencia",
+      "KickoffUtc": "2026-12-13T13:00:00.000Z",
+      "SourceUrl": "https://1xbet.com/en/line/football/127733-spain-la-liga/397884420-atletico-madrid-valencia"
+    },
+    {
+      "League": "Premier League",
+      "HomeTeam": "Arsenal",
+      "AwayTeam": "Bournemouth",
+      "KickoffUtc": "2026-12-13T14:00:00.000Z",
+      "SourceUrl": "https://1xbet.com/en/line/football/88637-england-premier-league/397893595-arsenal-bournemouth"
+    },
+    {
+      "League": "Premier League",
+      "HomeTeam": "Brighton & Hove Albion",
+      "AwayTeam": "Everton",
+      "KickoffUtc": "2026-12-13T14:00:00.000Z",
+      "SourceUrl": "https://1xbet.com/en/line/football/88637-england-premier-league/397893608-brighton--hove-albion-everton"
+    },
+    {
+      "League": "Premier League",
+      "HomeTeam": "Sunderland",
+      "AwayTeam": "Nottingham Forest",
+      "KickoffUtc": "2026-12-13T14:00:00.000Z",
+      "SourceUrl": "https://1xbet.com/en/line/football/88637-england-premier-league/397893614-sunderland-nottingham-forest"
+    },
+    {
+      "League": "Serie A",
+      "HomeTeam": "Internazionale Milano",
+      "AwayTeam": "Torino",
+      "KickoffUtc": "2026-12-13T14:00:00.000Z",
+      "SourceUrl": "https://1xbet.com/en/line/football/110163-italy-serie-a/397886472-internazionale-milano-torino"
+    },
+    {
+      "League": "La Liga",
+      "HomeTeam": "Deportivo de A Coruna",
+      "AwayTeam": "Athletic Bilbao",
+      "KickoffUtc": "2026-12-13T15:15:00.000Z",
+      "SourceUrl": "https://1xbet.com/en/line/football/127733-spain-la-liga/397884424-deportivo-de-a-coruna-athletic-bilbao"
+    }
+  ]
+}

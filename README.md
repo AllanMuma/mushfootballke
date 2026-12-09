@@ -29,7 +29,7 @@ The Pages build runs from GitHub Actions and publishes the static `index.html`. 
 3. Run the **Publish Matchday to GitHub Pages** workflow, or wait for the next hourly run.
 4. Open the Pages URL shown in the workflow's deployment summary.
 
-The static site loads six seasons of results per competition directly from [OpenFootball's CC0 public-domain data](https://github.com/openfootball/football.json). It does not copy those results into this repository. Fixture pages are fetched only during the GitHub Actions build; the public site shows the last successful snapshot time.
+The static site loads six seasons of results per competition directly from [OpenFootball's CC0 public-domain data](https://github.com/openfootball/football.json). It does not copy those results into this repository. GitHub Actions attempts to refresh fixture metadata on deploy and hourly. If 1xBet blocks the runner or omits its public event metadata, the workflow reports a warning and publishes the last checked-in snapshot instead. The public site shows that snapshot's fetch time. To refresh it locally, run `node .\scripts\fetch-fixtures.mjs .\data\fixtures.json` and commit the updated snapshot.
 
 ## CLI backtests
 

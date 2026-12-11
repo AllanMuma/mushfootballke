@@ -1,5 +1,7 @@
 {
-  "SourcePolicy": "Official club publications only",
+  "SourcePolicy": "Official club publications first; Sky Sports is a clearly labeled supplement",
   "Status": "not_configured",
+  "OfficialStatus": "not_configured",
+  "SupplementalStatus": "not_configured",
   "Reports": []
 }

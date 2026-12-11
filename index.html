@@ -63,6 +63,23 @@
     .fixture-note { color: #829087; font-size: 10px; line-height: 1.5; margin: 12px 0 0; }
     .fixture-link { display: inline-block; margin-top: 10px; color: #b5d895; text-decoration: none; font-size: 10px; }
     .fixture-link:hover { text-decoration: underline; }
+    .multibet { padding: 21px 23px; margin-bottom: 18px; }
+    .multibet-heading { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+    .multibet-heading h2 { margin: 0; font-size: 15px; }
+    .multibet-build {
+      margin-top: 13px; border: 1px solid #536a4c; border-radius: 8px; padding: 9px 12px;
+      color: var(--green); background: #1b2a1e; font-weight: 650; font-size: 11px; cursor: pointer;
+    }
+    .multibet-build:disabled { opacity: .5; cursor: wait; }
+    .multibet-status { min-height: 18px; color: var(--muted); font-size: 11px; line-height: 1.5; margin: 10px 0 0; }
+    .multibet-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 10px; }
+    .multibet-slip { padding: 14px; background: #111a14; border: 1px solid #2d3d32; border-radius: 10px; }
+    .multibet-slip h3 { margin: 0; font-size: 13px; }
+    .multibet-combined { color: var(--green); font-size: 12px; font-weight: 700; margin: 7px 0 10px; }
+    .multibet-leg { padding: 9px 0; border-top: 1px solid var(--line); }
+    .multibet-fixture { color: #e8eee8; font-size: 11px; font-weight: 650; }
+    .multibet-pick { display: flex; justify-content: space-between; gap: 10px; color: var(--muted); font-size: 10px; margin-top: 5px; }
+    .multibet-note { color: #829087; font-size: 10px; line-height: 1.5; margin: 10px 0 0; }
     .panel { background: rgba(23, 35, 28, .92); border: 1px solid var(--line); border-radius: 16px; }
     .form-panel { padding: 24px; }
     .panel-heading { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 20px; }
@@ -127,6 +144,7 @@
       .hero { padding: 48px 0 30px; }
       .layout { grid-template-columns: 1fr; }
       .fixture-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .multibet-grid { grid-template-columns: 1fr; }
       .results { min-height: 340px; }
       .results-empty { min-height: 270px; }
     }
@@ -170,6 +188,18 @@
       <p class="fixture-status" id="fixture-status" role="status" aria-live="polite">Fixtures are loaded only when you request them.</p>
       <div class="fixture-grid" id="fixture-grid"></div>
       <p class="fixture-note">Reads public fixture metadata for the Premier League, La Liga, and Serie A. Odds are not included in that public metadata; use the 1xBet link to check current prices.</p>
+    </section>
+
+    <section class="panel multibet" aria-labelledby="multibet-title">
+      <div class="multibet-heading">
+        <h2 id="multibet-title">Two model-ranked 1X2 multis</h2>
+        <span class="step">UP TO 3 PICKS EACH</span>
+      </div>
+      <p class="hint">Two separate slips, using different fixtures. Each pick is the model’s most probable home win, draw, or away win from the currently shown fixtures.</p>
+      <button class="multibet-build" id="generate-multibets" type="button" disabled>Generate two multis</button>
+      <p class="multibet-status" id="multibet-status" role="status" aria-live="polite">Load fixtures first to rank available 1X2 outcomes.</p>
+      <div class="multibet-grid" id="multibet-grid"></div>
+      <p class="multibet-note">Combined probabilities multiply each pick’s model estimate and assume separate fixtures are independent. They are not betting odds or guarantees; predictions can be wrong.</p>
     </section>
 
     <div class="layout">
@@ -258,6 +288,9 @@
     const leagueFilter = document.getElementById('league-filter');
     const fixtureStatus = document.getElementById('fixture-status');
     const fixtureGrid = document.getElementById('fixture-grid');
+    const generateMultibetsButton = document.getElementById('generate-multibets');
+    const multibetStatus = document.getElementById('multibet-status');
+    const multibetGrid = document.getElementById('multibet-grid');
     const maxFileBytes = 10 * 1024 * 1024;
     let historyMatches = [];
     let availableTeams = new Set();
@@ -265,6 +298,8 @@
     let historyLeague = '';
     let historyIsManual = false;
     let historyLoadPromise = null;
+    const leagueHistoryCache = new Map();
+    const leagueHistoryPromises = new Map();
     let teamNewsFeed = { Reports: [] };
     let teamNewsLoadState = 'loading';
     const historySources = {
@@ -549,47 +584,70 @@
       return matches;
     }
 
+    async function fetchLeagueHistory(league) {
+      if (leagueHistoryCache.has(league)) return leagueHistoryCache.get(league);
+      if (leagueHistoryPromises.has(league)) return leagueHistoryPromises.get(league);
+      const fileName = historySources[league];
+      if (!fileName) throw new Error(`Historical data is not configured for ${league}.`);
+
+      const request = (async () => {
+        const currentYear = new Date().getUTCFullYear();
+        const currentSeasonStart = new Date().getUTCMonth() >= 6 ? currentYear : currentYear - 1;
+        const seasonStarts = Array.from({ length: 6 }, (_, index) => currentSeasonStart - 5 + index);
+        const seasons = seasonStarts.map(startYear => `${startYear}-${String(startYear + 1).slice(-2)}`);
+        const seasonData = await Promise.all(seasons.map(async season => {
+          const url = `https://raw.githubusercontent.com/openfootball/football.json/master/${season}/${fileName}`;
+          const response = await fetch(url, { cache: 'no-store' });
+          if (!response.ok) throw new Error(`Could not load ${league} history for ${season} (HTTP ${response.status}).`);
+          const data = await response.json();
+          if (!Array.isArray(data.matches)) throw new Error(`The ${league} dataset for ${season} has an unexpected format.`);
+          return data.matches;
+        }));
+        const matches = [];
+        for (const seasonMatches of seasonData) {
+          for (const match of seasonMatches) {
+            const score = match.score?.ft;
+            if (!Array.isArray(score) || score.length < 2 || score[0] == null || score[1] == null) continue;
+            const homeGoals = Number(score[0]);
+            const awayGoals = Number(score[1]);
+            if (!Number.isInteger(homeGoals) || homeGoals < 0 || !Number.isInteger(awayGoals) || awayGoals < 0) continue;
+            if (!match.team1 || !match.team2 || !match.date) continue;
+            matches.push({
+              date: match.date,
+              homeTeam: match.team1,
+              awayTeam: match.team2,
+              homeGoals,
+              awayGoals
+            });
+          }
+        }
+        if (matches.length === 0) throw new Error(`${league} historical data contains no completed matches.`);
+        const result = {
+          matches,
+          sourceName: `OpenFootball ${seasons[0]} to ${seasons[seasons.length - 1]}`
+        };
+        leagueHistoryCache.set(league, result);
+        return result;
+      })();
+      leagueHistoryPromises.set(league, request);
+      try {
+        return await request;
+      } finally {
+        leagueHistoryPromises.delete(league);
+      }
+    }
+
     async function loadLeagueHistory(league) {
       if (historyMatches.length && historyLeague === league && !historyIsManual) return true;
       if (historyLoadPromise) return historyLoadPromise;
-      const fileName = historySources[league];
-      if (!fileName) return false;
+      if (!historySources[league]) return false;
       historyLoadPromise = (async () => {
         fileStatus.textContent = `Loading ${league} historical results...`;
         fileInput.disabled = true;
         let loadError = '';
         try {
-          const currentYear = new Date().getUTCFullYear();
-          const currentSeasonStart = new Date().getUTCMonth() >= 6 ? currentYear : currentYear - 1;
-          const seasonStarts = Array.from({ length: 6 }, (_, index) => currentSeasonStart - 5 + index);
-          const seasons = seasonStarts.map(startYear => `${startYear}-${String(startYear + 1).slice(-2)}`);
-          const seasonData = await Promise.all(seasons.map(async season => {
-            const url = `https://raw.githubusercontent.com/openfootball/football.json/master/${season}/${fileName}`;
-            const response = await fetch(url, { cache: 'no-store' });
-            if (!response.ok) throw new Error(`Could not load ${league} history for ${season} (HTTP ${response.status}).`);
-            const data = await response.json();
-            if (!Array.isArray(data.matches)) throw new Error(`The ${league} dataset for ${season} has an unexpected format.`);
-            return data.matches;
-          }));
-          const matches = [];
-          for (const seasonMatches of seasonData) {
-            for (const match of seasonMatches) {
-              const score = match.score?.ft;
-              if (!Array.isArray(score) || score.length < 2 || score[0] == null || score[1] == null) continue;
-              const homeGoals = Number(score[0]);
-              const awayGoals = Number(score[1]);
-              if (!Number.isInteger(homeGoals) || homeGoals < 0 || !Number.isInteger(awayGoals) || awayGoals < 0) continue;
-              if (!match.team1 || !match.team2 || !match.date) continue;
-              matches.push({
-                date: match.date,
-                homeTeam: match.team1,
-                awayTeam: match.team2,
-                homeGoals,
-                awayGoals
-              });
-            }
-          }
-          applyHistory(matches, `OpenFootball ${seasons[0]} to ${seasons[seasons.length - 1]}`, league, false);
+          const result = await fetchLeagueHistory(league);
+          applyHistory(result.matches, result.sourceName, league, false);
           return true;
         } catch (error) {
           fileStatus.textContent = '';
@@ -639,6 +697,8 @@
     }
 
     function renderFixtures() {
+      clearMultibetResults('Fixtures or league filter changed. Generate multis to rank the current list.');
+      generateMultibetsButton.disabled = upcomingFixtures.length === 0;
       const selectedLeague = leagueFilter.value;
       const visibleFixtures = upcomingFixtures.filter(item => !selectedLeague || item.League === selectedLeague);
       fixtureGrid.replaceChildren();
@@ -692,11 +752,136 @@
       fixtureStatus.textContent = `${visibleFixtures.length} upcoming ${visibleFixtures.length === 1 ? 'fixture' : 'fixtures'} · public page data`;
     }
 
+    function clearMultibetResults(message) {
+      multibetGrid.replaceChildren();
+      multibetStatus.textContent = message;
+    }
+
+    function renderMultibetSlip(title, selections) {
+      const slip = document.createElement('article');
+      slip.className = 'multibet-slip';
+      const heading = document.createElement('h3');
+      heading.textContent = title;
+      const combinedProbability = selections.reduce((probability, selection) => probability * selection.Probability, 1);
+      const combined = document.createElement('p');
+      combined.className = 'multibet-combined';
+      combined.textContent = `Estimated chance all picks land: ${percent(combinedProbability)}`;
+      slip.append(heading, combined);
+
+      for (const selection of selections) {
+        const leg = document.createElement('div');
+        leg.className = 'multibet-leg';
+        const fixture = document.createElement('div');
+        fixture.className = 'multibet-fixture';
+        const kickoff = new Date(selection.KickoffUtc).toLocaleString([], {
+          month: 'short',
+          day: 'numeric',
+          hour: 'numeric',
+          minute: '2-digit'
+        });
+        fixture.textContent = `${selection.League} · ${selection.HomeTeam} vs ${selection.AwayTeam} · ${kickoff}`;
+        const pick = document.createElement('div');
+        pick.className = 'multibet-pick';
+        const outcome = document.createElement('span');
+        outcome.textContent = selection.Pick;
+        const probability = document.createElement('strong');
+        probability.textContent = percent(selection.Probability);
+        pick.append(outcome, probability);
+        leg.append(fixture, pick);
+        slip.append(leg);
+      }
+      return slip;
+    }
+
+    async function generateMultibets() {
+      const now = Date.now();
+      const selectedLeague = leagueFilter.value;
+      const fixtureKeys = new Set();
+      const fixtures = upcomingFixtures.filter(fixture => {
+        const kickoff = Date.parse(fixture.KickoffUtc);
+        const key = `${fixture.League}|${fixture.KickoffUtc}|${fixture.HomeTeam}|${fixture.AwayTeam}`;
+        if (!Number.isFinite(kickoff) || kickoff <= now || !historySources[fixture.League] ||
+            (selectedLeague && fixture.League !== selectedLeague) ||
+            !fixture.HomeTeam || !fixture.AwayTeam || fixture.HomeTeam === fixture.AwayTeam ||
+            fixtureKeys.has(key)) {
+          return false;
+        }
+        fixtureKeys.add(key);
+        return true;
+      });
+
+      if (fixtures.length < 2) {
+        throw new Error('At least two future fixtures with supported league history are needed for separate slips.');
+      }
+
+      const leagues = [...new Set(fixtures.map(fixture => fixture.League))];
+      const histories = new Map();
+      for (const league of leagues) {
+        multibetStatus.textContent = `Loading ${league} history to rank the 1X2 picks...`;
+        histories.set(league, await fetchLeagueHistory(league));
+      }
+
+      const rankedFixtures = fixtures.map(fixture => {
+        const history = histories.get(fixture.League);
+        const prediction = calculatePrediction(
+          history.matches,
+          fixture.HomeTeam,
+          fixture.AwayTeam,
+          2.5,
+          fixture.League,
+          false
+        );
+        const outcomes = [
+          { Pick: `${fixture.HomeTeam} to win`, Probability: prediction.HomeWinProbability },
+          { Pick: 'Draw', Probability: prediction.DrawProbability },
+          { Pick: `${fixture.AwayTeam} to win`, Probability: prediction.AwayWinProbability }
+        ];
+        const bestOutcome = outcomes.reduce((best, outcome) =>
+          outcome.Probability > best.Probability ? outcome : best);
+        return { ...fixture, ...bestOutcome };
+      }).sort((a, b) =>
+        b.Probability - a.Probability ||
+        Date.parse(a.KickoffUtc) - Date.parse(b.KickoffUtc));
+
+      const availableSelections = rankedFixtures.slice(0, 6);
+      const firstSlipSize = availableSelections.length < 4
+        ? Math.ceil(availableSelections.length / 2)
+        : 3;
+      const firstSlip = availableSelections.slice(0, firstSlipSize);
+      const secondSlip = availableSelections.slice(firstSlipSize, firstSlipSize + 3);
+      multibetGrid.replaceChildren(
+        renderMultibetSlip('Multibet 1 · highest-ranked fixtures', firstSlip),
+        renderMultibetSlip('Multibet 2 · next-ranked fixtures', secondSlip)
+      );
+      multibetStatus.textContent = `Ranked ${rankedFixtures.length} future fixture${rankedFixtures.length === 1 ? '' : 's'} from ${leagues.join(', ')}. The slips use different fixtures and at most three picks each.`;
+    }
+
+    generateMultibetsButton.addEventListener('click', async () => {
+      generateMultibetsButton.disabled = true;
+      generateMultibetsButton.textContent = 'Calculating...';
+      loadFixturesButton.disabled = true;
+      leagueFilter.disabled = true;
+      clearMultibetResults('Calculating model probabilities for upcoming fixtures...');
+      try {
+        await generateMultibets();
+      } catch (error) {
+        clearMultibetResults(`Could not generate multis: ${error.message}`);
+      } finally {
+        generateMultibetsButton.textContent = 'Generate two multis';
+        generateMultibetsButton.disabled = upcomingFixtures.length === 0;
+        loadFixturesButton.disabled = false;
+        loadFixturesButton.textContent = 'Refresh fixtures';
+        leagueFilter.disabled = upcomingFixtures.length === 0;
+      }
+    });
+
     loadFixturesButton.addEventListener('click', async () => {
       loadFixturesButton.disabled = true;
       loadFixturesButton.textContent = 'Loading...';
+      generateMultibetsButton.disabled = true;
       fixtureStatus.textContent = 'Loading the latest public fixture snapshot...';
       fixtureGrid.replaceChildren();
+      clearMultibetResults('Loading the latest fixtures...');
       try {
         const fixtureUrl = ['localhost', '127.0.0.1'].includes(location.hostname)
           ? '/api/fixtures'
@@ -719,6 +904,9 @@
         upcomingFixtures = [];
         renderTeamOptions();
         fixtureStatus.textContent = `Could not load 1xBet fixtures: ${error.message}`;
+        generateMultibetsButton.disabled = true;
+        leagueFilter.disabled = true;
+        clearMultibetResults('Could not load fixtures. Refresh the fixture list before generating multis.');
       } finally {
         loadFixturesButton.disabled = false;
         loadFixturesButton.textContent = 'Refresh fixtures';
@@ -766,9 +954,8 @@
       return `${(Number(value) * 100).toFixed(1)}%`;
     }
 
-    function canonicalHistoricalTeam(name, league) {
-      if (availableTeams.has(name)) return name;
-      const candidates = availableTeams;
+    function canonicalHistoricalTeam(name, league, candidates = availableTeams) {
+      if (candidates.has(name)) return name;
       const alias = teamAliases[league]?.[name];
       if (alias) {
         const aliasMatch = [...candidates].find(team => normalizeTeamName(team) === normalizeTeamName(alias));
@@ -825,9 +1012,10 @@
       return masses.map(mass => mass / total);
     }
 
-    function calculatePrediction(matches, homeTeam, awayTeam, goalLine, league) {
-      const predictionHomeTeam = historyIsManual ? homeTeam : canonicalHistoricalTeam(homeTeam, league);
-      const predictionAwayTeam = historyIsManual ? awayTeam : canonicalHistoricalTeam(awayTeam, league);
+    function calculatePrediction(matches, homeTeam, awayTeam, goalLine, league, manualHistory = historyIsManual) {
+      const historicalTeams = new Set(matches.flatMap(match => [match.homeTeam, match.awayTeam]));
+      const predictionHomeTeam = manualHistory ? homeTeam : canonicalHistoricalTeam(homeTeam, league, historicalTeams);
+      const predictionAwayTeam = manualHistory ? awayTeam : canonicalHistoricalTeam(awayTeam, league, historicalTeams);
       const model = newGoalModel(matches, 5);
       const homeStats = model.teams.get(predictionHomeTeam);
       const awayStats = model.teams.get(predictionAwayTeam);

@@ -20,6 +20,10 @@ Open [http://localhost:8765](http://localhost:8765), load upcoming fixtures, the
 
 The local server reads public 1xBet league pages for fixture metadata only. It does not sign in, use internal endpoints, or retrieve odds. The server is localhost-only and is not a public deployment.
 
+## Multi-bet suggestions
+
+After loading fixtures, choose **Generate two multis** to rank future fixtures by each match's most probable 1X2 result. The page shows two non-overlapping slips with up to three picks each; the active league filter limits which fixtures are considered. Historical match results are loaded for each included league. The displayed combined probability is the product of the selected model probabilities and assumes the fixtures are independent. It is not a bookmaker price, value assessment, or guarantee, and the predictor does not place bets.
+
 ## Publish with GitHub Pages
 
 The Pages build runs from GitHub Actions and publishes the static `index.html`. Predictions run in the visitor's browser; no PowerShell API server is required. The workflow refreshes a static fixture snapshot from public 1xBet league pages on every deploy and hourly thereafter. If the scheduled workflow cannot reach those pages, the last published site remains available until a successful build.

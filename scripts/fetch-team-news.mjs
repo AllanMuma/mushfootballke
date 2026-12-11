@@ -33,6 +33,12 @@ const sources = [
     type: 'ESPN',
     url: 'https://africa.espn.com/espn/rss/soccer/news',
     hosts: ['africa.espn.com', 'www.espn.com', 'espn.com']
+  },
+  {
+    name: 'ESPN',
+    type: 'ESPN',
+    url: 'https://www.espn.com/espn/rss/soccer/news',
+    hosts: ['africa.espn.com', 'www.espn.com', 'espn.com']
   }
 ];
 const sourceNames = ['Sky Sports', 'BBC Sport', 'OneFootball', 'ESPN'];

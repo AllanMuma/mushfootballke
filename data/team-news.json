@@ -1,7 +1,38 @@
 {
   "SourcePolicy": "Official club publications first; Sky Sports is a clearly labeled supplement",
-  "Status": "not_configured",
-  "OfficialStatus": "not_configured",
+  "Status": "configured",
+  "OfficialStatus": "configured",
   "SupplementalStatus": "not_configured",
-  "Reports": []
+  "Reports": [
+    {
+      "Team": "Everton",
+      "Title": "Nørgaard Undergoes Achilles Surgery",
+      "PublishedAtUtc": "2026-12-10T00:00:00.000Z",
+      "SourceUrl": "https://www.evertonfc.com/news/2026/december/10/n-rgaard-undergoes-achilles-surgery",
+      "SourceType": "official club",
+      "Player": "Christian Nørgaard",
+      "Status": "team news",
+      "Summary": "Everton confirms Nørgaard underwent successful Achilles surgery. The report does not give a return date."
+    },
+    {
+      "Team": "Sunderland",
+      "Title": "Le Bris provides Sadiki and Reinildo injury update",
+      "PublishedAtUtc": "2026-12-10T00:00:00.000Z",
+      "SourceUrl": "https://www.safc.com/news/2026/december/10/Le-Bris-provides-Sadiki-and-Reinildo-injury-update",
+      "SourceType": "official club",
+      "Player": "Noah Sadiki",
+      "Status": "team news",
+      "Summary": "Manager Régis Le Bris said Sadiki would be assessed Friday morning; the update did not confirm a diagnosis."
+    },
+    {
+      "Team": "Liverpool",
+      "Title": "Team news: Confirmed Liverpool line-up v FC Porto",
+      "PublishedAtUtc": "2026-12-09T18:44:00.000Z",
+      "SourceUrl": "https://www.liverpoolfc.com/news/team-news-confirmed-liverpool-line-up-v-fc-porto",
+      "SourceType": "official club",
+      "Player": "Virgil van Dijk",
+      "Status": "team news",
+      "Summary": "Liverpool confirms he was absent from the Porto matchday squad; this report does not state a swollen-knee diagnosis or Leeds availability."
+    }
+  ]
 }

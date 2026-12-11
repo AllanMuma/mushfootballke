@@ -7,6 +7,7 @@ param(
 $ErrorActionPreference = 'Stop'
 $pagePath = Join-Path $PSScriptRoot 'index.html'
 $predictorPath = Join-Path $PSScriptRoot 'football-predictor.ps1'
+$teamNewsPath = Join-Path $PSScriptRoot 'data\team-news.json'
 $maxRequestBytes = 10 * 1024 * 1024
 $script:FixtureCache = @()
 $script:FixtureCacheFetchedAt = [datetimeoffset]::MinValue
@@ -373,6 +374,13 @@ try {
                 } catch {
                     Write-Warning "Fixture request failed: $($_.Exception.Message)"
                     Send-JsonError $context.Response 502 $_.Exception.Message
+                }
+            } elseif ($request.HttpMethod -eq 'GET' -and $path -eq '/api/team-news') {
+                if (-not (Test-Path -LiteralPath $teamNewsPath -PathType Leaf)) {
+                    Send-JsonError $context.Response 500 'Team-news data file is missing.'
+                } else {
+                    $teamNews = [System.IO.File]::ReadAllText($teamNewsPath, [System.Text.Encoding]::UTF8)
+                    Send-Response $context.Response 200 'application/json; charset=utf-8' $teamNews
                 }
             } elseif ($request.HttpMethod -eq 'POST' -and $path -eq '/api/predict') {
                 if ($request.ContentLength64 -gt $maxRequestBytes) {

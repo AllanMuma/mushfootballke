@@ -31,6 +31,8 @@ The Pages build runs from GitHub Actions and publishes the static `index.html`. 
 
 The static site loads six seasons of results per competition directly from [OpenFootball's CC0 public-domain data](https://github.com/openfootball/football.json). It does not copy those results into this repository. GitHub Actions attempts to refresh fixture metadata on deploy and hourly. If 1xBet blocks the runner or omits its public event metadata, the workflow reports a warning and publishes the last checked-in snapshot instead. The public site shows that snapshot's fetch time. To refresh it locally, run `node .\scripts\fetch-fixtures.mjs .\data\fixtures.json` and commit the updated snapshot.
 
+The prediction result also shows sourced team-news reports from `data/team-news.json`. Reports must be reviewed against an official club publication and include the team, title, UTC publication time, and HTTPS source URL. Optional fields are `Player`, `Status` (`confirmed out`, `doubtful`, `available`, or `team news`), and `Summary`. To publish reviewed reports, set the feed `Status` to `configured`, add the reports, validate with `node .\scripts\validate-team-news.mjs`, then commit and push; GitHub Actions validates and publishes the file. Collection is not automated yet, and the feed is currently marked `not_configured`. Team news is informational only: probabilities are not adjusted because the free historical dataset does not include player-level impact data, and no validated free impact feed is configured.
+
 ## CLI backtests
 
 The PowerShell CLI can backtest or predict from a local match-results CSV. Supported schemas are `Date,HomeTeam,AwayTeam,FTHG,FTAG` and `date,home_team,away_team,fthg,ftag`.

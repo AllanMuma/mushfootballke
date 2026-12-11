@@ -1,0 +1,45 @@
+import { readFile } from 'node:fs/promises';
+import { resolve } from 'node:path';
+
+const filePath = resolve(process.argv[2] || 'data/team-news.json');
+const content = (await readFile(filePath, 'utf8')).replace(/^\uFEFF/, '');
+const feed = JSON.parse(content);
+const validFeedStatuses = new Set(['configured', 'not_configured']);
+const validReportStatuses = new Set(['confirmed out', 'doubtful', 'available', 'team news']);
+
+if (!feed || typeof feed !== 'object' || Array.isArray(feed)) {
+  throw new Error('Team-news feed must be a JSON object.');
+}
+if (!validFeedStatuses.has(feed.Status)) {
+  throw new Error('Team-news feed Status must be configured or not_configured.');
+}
+if (!Array.isArray(feed.Reports)) {
+  throw new Error('Team-news feed Reports must be an array.');
+}
+if (feed.Status === 'not_configured' && feed.Reports.length > 0) {
+  throw new Error('A not_configured feed cannot contain reports.');
+}
+
+for (const [index, report] of feed.Reports.entries()) {
+  if (!report || typeof report.Team !== 'string' || !report.Team.trim() ||
+      typeof report.Title !== 'string' || !report.Title.trim() ||
+      typeof report.PublishedAtUtc !== 'string' || typeof report.SourceUrl !== 'string') {
+    throw new Error(`Report ${index + 1} is missing a required field.`);
+  }
+  const publishedAt = Date.parse(report.PublishedAtUtc);
+  let sourceUrl;
+  try {
+    sourceUrl = new URL(report.SourceUrl);
+  } catch {
+    throw new Error(`Report ${index + 1} has an invalid source URL.`);
+  }
+  if (!Number.isFinite(publishedAt) || publishedAt > Date.now() ||
+      sourceUrl.protocol !== 'https:' ||
+      (report.Status && !validReportStatuses.has(String(report.Status).toLowerCase())) ||
+      (report.Player && typeof report.Player !== 'string') ||
+      (report.Summary && typeof report.Summary !== 'string')) {
+    throw new Error(`Report ${index + 1} has invalid date, status, or source details.`);
+  }
+}
+
+console.log(`Validated ${feed.Reports.length} team-news report(s) in ${filePath}.`);

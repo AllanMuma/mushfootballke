@@ -111,6 +111,15 @@
     .binary strong { font-size: 16px; }
     .expected { display: flex; justify-content: space-between; padding-top: 15px; border-top: 1px solid var(--line); color: var(--muted); font-size: 12px; }
     .expected strong { color: #eef4ed; font-size: 14px; }
+    .team-news { margin-top: 18px; padding-top: 18px; border-top: 1px solid var(--line); }
+    .team-news h3 { margin: 0 0 7px; font-size: 13px; }
+    .team-news-status, .team-news-note { color: var(--muted); font-size: 11px; line-height: 1.55; margin: 0; }
+    .team-news-list { display: grid; gap: 8px; margin-top: 10px; }
+    .team-news-item { padding: 11px; background: #111a14; border: 1px solid #29382e; border-radius: 9px; }
+    .team-news-meta { display: flex; justify-content: space-between; gap: 8px; color: var(--muted); font-size: 10px; }
+    .team-news-item a { display: inline-block; margin-top: 7px; font-size: 12px; font-weight: 650; }
+    .team-news-item p { color: #bec9c0; font-size: 11px; line-height: 1.5; margin: 7px 0 0; }
+    .team-news-note { margin-top: 10px; color: #829087; }
     .message { min-height: 20px; margin-top: 12px; color: var(--amber); font-size: 12px; line-height: 1.5; }
     .source { color: #7f8e83; font-size: 11px; line-height: 1.6; margin: 20px 2px 0; }
     a { color: #b5d895; }
@@ -225,6 +234,12 @@
             </div>
           </div>
           <div class="expected"><span>Expected goals</span><strong id="expected-goals"></strong></div>
+          <section class="team-news" aria-labelledby="team-news-title">
+            <h3 id="team-news-title">Team news and availability</h3>
+            <p class="team-news-status" id="team-news-status" role="status" aria-live="polite">Loading verified reports...</p>
+            <div class="team-news-list" id="team-news-list"></div>
+            <p class="team-news-note" id="team-news-note">Reports are context only. This version does not adjust probabilities for injuries.</p>
+          </section>
         </div>
       </section>
     </div>
@@ -250,6 +265,8 @@
     let historyLeague = '';
     let historyIsManual = false;
     let historyLoadPromise = null;
+    let teamNewsFeed = { Reports: [] };
+    let teamNewsLoadState = 'loading';
     const historySources = {
       'Premier League': 'en.1.json',
       'La Liga': 'es.1.json',
@@ -333,6 +350,116 @@
 
     function getSelectedFixture() {
       return upcomingFixtures.find(item => item.HomeTeam === homeSelect.value && item.AwayTeam === awaySelect.value);
+    }
+
+    function renderTeamNews(homeTeam, awayTeam) {
+      const status = document.getElementById('team-news-status');
+      const list = document.getElementById('team-news-list');
+      const note = document.getElementById('team-news-note');
+      list.replaceChildren();
+
+      if (teamNewsLoadState === 'loading') {
+        status.textContent = 'Loading verified team reports...';
+        return;
+      }
+      if (teamNewsLoadState === 'error') {
+        status.textContent = 'Verified team-news data could not be loaded.';
+        note.textContent = 'The prediction is unchanged and does not include injury adjustments.';
+        return;
+      }
+      if (teamNewsFeed.Status === 'not_configured') {
+        status.textContent = 'Official club team-news collection is not configured yet.';
+        note.textContent = 'No injury reports have been verified for this fixture. Probabilities use historical team results only.';
+        return;
+      }
+
+      const selectedNames = new Set([normalizeTeamName(homeTeam), normalizeTeamName(awayTeam)]);
+      const reports = teamNewsFeed.Reports.filter(report => selectedNames.has(normalizeTeamName(report.Team)));
+      const fetchedAt = teamNewsFeed.FetchedAtUtc ? new Date(teamNewsFeed.FetchedAtUtc) : null;
+      const refreshedText = fetchedAt && Number.isFinite(fetchedAt.getTime())
+        ? ` Feed checked ${fetchedAt.toLocaleString()}.`
+        : '';
+
+      if (reports.length === 0) {
+        status.textContent = `No verified official team-news reports are available for ${homeTeam} or ${awayTeam}.${refreshedText}`;
+        note.textContent = 'Probabilities use historical team results only; no injury adjustment has been applied.';
+        return;
+      }
+
+      status.textContent = `${reports.length} verified report${reports.length === 1 ? '' : 's'} for this fixture.${refreshedText}`;
+      note.textContent = 'Reports are informational only. Probabilities remain unchanged in this version.';
+      for (const report of reports) {
+        const card = document.createElement('article');
+        card.className = 'team-news-item';
+        const meta = document.createElement('div');
+        meta.className = 'team-news-meta';
+        const team = document.createElement('span');
+        team.textContent = `${report.Team}${report.Player ? ` · ${report.Player}` : ''}`;
+        const published = document.createElement('time');
+        published.dateTime = report.PublishedAtUtc;
+        published.textContent = new Date(report.PublishedAtUtc).toLocaleString();
+        meta.append(team, published);
+
+        const link = document.createElement('a');
+        link.href = report.SourceUrl;
+        link.target = '_blank';
+        link.rel = 'noopener noreferrer';
+        link.textContent = report.Title;
+        const detail = document.createElement('p');
+        detail.textContent = report.Status
+          ? `${report.Status}${report.Summary ? ` · ${report.Summary}` : ''}`
+          : report.Summary || 'Official team update.';
+        card.append(meta, link, detail);
+        list.append(card);
+      }
+    }
+
+    async function loadTeamNews() {
+      const newsUrl = ['localhost', '127.0.0.1'].includes(location.hostname)
+        ? '/api/team-news'
+        : new URL('data/team-news.json', document.baseURI).toString();
+      try {
+        const response = await fetch(newsUrl, { cache: 'no-store' });
+        const payload = await response.json();
+        if (!response.ok) throw new Error(payload.error || 'Could not load team-news data.');
+        if (!Array.isArray(payload.Reports)) throw new Error('Team-news data has an unexpected format.');
+        const now = Date.now();
+        const validStatuses = new Set(['confirmed out', 'doubtful', 'available', 'team news']);
+        for (const report of payload.Reports) {
+          if (!report || typeof report.Team !== 'string' || !report.Team.trim() ||
+              typeof report.Title !== 'string' || !report.Title.trim() ||
+              typeof report.PublishedAtUtc !== 'string' || typeof report.SourceUrl !== 'string') {
+            throw new Error('A team-news report is missing a required field.');
+          }
+          const published = Date.parse(report.PublishedAtUtc);
+          let source;
+          try {
+            source = new URL(report.SourceUrl);
+          } catch {
+            throw new Error('A team-news report has an invalid source URL.');
+          }
+          if (!Number.isFinite(published) || published > now || source.protocol !== 'https:' ||
+              (report.Status && !validStatuses.has(String(report.Status).toLowerCase())) ||
+              (report.Player && typeof report.Player !== 'string') ||
+              (report.Summary && typeof report.Summary !== 'string')) {
+            throw new Error('A team-news report has invalid date, status, or source details.');
+          }
+        }
+        teamNewsFeed = {
+          ...payload,
+          Reports: payload.Reports.filter(report => {
+            const published = Date.parse(report.PublishedAtUtc);
+            return now - published <= 30 * 24 * 60 * 60 * 1000;
+          })
+        };
+        teamNewsLoadState = 'loaded';
+      } catch (error) {
+        console.error('Could not load team-news data.', error);
+        teamNewsLoadState = 'error';
+      }
+      if (!document.getElementById('result-content').hidden) {
+        renderTeamNews(homeSelect.value, awaySelect.value);
+      }
     }
 
     function normalizeTeamName(name) {
@@ -738,7 +865,10 @@
       document.getElementById('expected-goals').textContent = `${data.ExpectedHomeGoals} - ${data.ExpectedAwayGoals}`;
       document.getElementById('results-empty').hidden = true;
       document.getElementById('result-content').hidden = false;
+      renderTeamNews(homeTeam, awayTeam);
     }
+
+    void loadTeamNews();
 
     form.addEventListener('submit', async event => {
       event.preventDefault();

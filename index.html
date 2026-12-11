@@ -408,7 +408,13 @@
         team.textContent = `${report.Team}${report.Player ? ` · ${report.Player}` : ''} · ${sourceLabel}`;
         const published = document.createElement('time');
         published.dateTime = report.PublishedAtUtc;
-        published.textContent = new Date(report.PublishedAtUtc).toLocaleString();
+        const hasPublicationTime = /T\d{2}:\d{2}/.test(report.PublishedAtUtc);
+        const publicationDate = new Date(hasPublicationTime
+          ? report.PublishedAtUtc
+          : `${report.PublishedAtUtc}T00:00:00`);
+        published.textContent = hasPublicationTime
+          ? publicationDate.toLocaleString()
+          : publicationDate.toLocaleDateString();
         meta.append(team, published);
 
         const link = document.createElement('a');

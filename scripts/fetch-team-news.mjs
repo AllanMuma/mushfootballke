@@ -4,24 +4,66 @@ import { dirname, resolve } from 'node:path';
 const [seedPath = 'data/team-news.json', fixturesPath = 'data/fixtures.json', outputPath = 'site/data/team-news.json'] =
   process.argv.slice(2);
 const sources = [
-  'https://www.skysports.com/rss/11661',
-  'https://www.skysports.com/rss/12040'
+  {
+    name: 'Sky Sports',
+    type: 'Sky Sports',
+    url: 'https://www.skysports.com/rss/11661',
+    hosts: ['www.skysports.com']
+  },
+  {
+    name: 'Sky Sports',
+    type: 'Sky Sports',
+    url: 'https://www.skysports.com/rss/12040',
+    hosts: ['www.skysports.com']
+  },
+  {
+    name: 'BBC Sport',
+    type: 'BBC Sport',
+    url: 'https://feeds.bbci.co.uk/sport/football/rss.xml',
+    hosts: ['www.bbc.co.uk', 'www.bbc.com']
+  },
+  {
+    name: 'BBC Sport',
+    type: 'BBC Sport',
+    url: 'https://feeds.bbci.co.uk/sport/football/premier-league/rss.xml',
+    hosts: ['www.bbc.co.uk', 'www.bbc.com']
+  },
+  {
+    name: 'ESPN',
+    type: 'ESPN',
+    url: 'https://africa.espn.com/espn/rss/soccer/news',
+    hosts: ['africa.espn.com', 'www.espn.com', 'espn.com']
+  }
 ];
-const newsKeywords = /\b(injur(?:y|ies|ed)|fitness|sidelined|ruled out|doubt(?:s|ful)?|return(?:s|ing)?|available|absence|hamstring|knee|ankle|surgery|recover(?:y|ing)?|miss(?:es|ing)?|suspend(?:ed|sion)?|team news|line[- ]?up)\b/i;
+const sourceNames = ['Sky Sports', 'BBC Sport', 'OneFootball', 'ESPN'];
+const unconnectedSources = new Set(['OneFootball']);
+const newsKeywords = /\b(injur(?:y|ies|ed)|fitness|sidelined|ruled out|doubt(?:s|ful)?|return(?:s|ing)?|available|absence|hamstring|knee|ankle|surgery|recover(?:y|ing)?|suspend(?:ed|sion)?|team news|line[- ]?up)\b|\b(?:set to|will|could|may|expected to)\s+miss\s+(?:the\s+)?(?:match|game|fixture|season|training|trip|weekend|clash|derby|round)\b/i;
 const teamAliases = {
   'Brighton & Hove Albion': ['Brighton', 'Brighton and Hove Albion'],
+  'Bournemouth': ['AFC Bournemouth'],
+  'Brentford': ['Brentford FC'],
+  'Chelsea': ['Chelsea FC'],
+  'Leeds United': ['Leeds'],
   'Manchester City': ['Man City'],
   'Manchester United': ['Man Utd', 'Man United'],
   'Newcastle United': ['Newcastle'],
   'Nottingham Forest': ['Nottm Forest'],
+  'Ipswich Town': ['Ipswich'],
   'Tottenham Hotspur': ['Tottenham', 'Spurs'],
   'West Ham United': ['West Ham'],
   'Wolverhampton Wanderers': ['Wolves'],
+  'Deportivo Alaves': ['Alaves', 'Deportivo Alavés'],
+  'Levante UD': ['Levante'],
   'Athletic Bilbao': ['Athletic Club'],
   'Atletico Madrid': ['Atletico'],
   'Real Betis': ['Betis'],
   'Real Sociedad': ['Sociedad'],
+  'Racing de Santander': ['Racing Santander', 'Racing Club de Santander'],
+  'Deportivo de la Coruna': ['Deportivo La Coruna', 'Deportivo La Coruña'],
+  'Malaga': ['Málaga', 'Malaga CF'],
+  'Unione Venezia': ['Venezia', 'Venezia FC'],
   'Internazionale Milano': ['Internazionale', 'Inter Milan'],
+  'Frosinone Calcio': ['Frosinone'],
   'Bologna 1909': ['Bologna'],
   'Cagliari Calcio': ['Cagliari'],
   'Sassuolo Calcio': ['Sassuolo'],
@@ -70,7 +112,7 @@ function findTeams(title, fixtures) {
   return matches;
 }
 
-function parseFeed(xml, fixtures, now) {
+function parseFeed(xml, fixtures, source, now) {
   const reports = [];
   for (const item of xml.matchAll(/<item(?:\s[^>]*)?>([\s\S]*?)<\/item>/gi)) {
     const title = readTag(item[1], 'title');
@@ -87,7 +129,7 @@ function parseFeed(xml, fixtures, now) {
     } catch {
       continue;
     }
-    if (url.protocol !== 'https:' || !['skysports.com', 'www.skysports.com'].includes(url.hostname)) {
+    if (url.protocol !== 'https:' || !source.hosts.includes(url.hostname)) {
       continue;
     }
 
@@ -97,7 +139,7 @@ function parseFeed(xml, fixtures, now) {
         Title: title,
         PublishedAtUtc: publishedAt.toISOString(),
         SourceUrl: url.toString(),
-        SourceType: 'Sky Sports',
+        SourceType: source.type,
         Status: 'team news'
       });
     }
@@ -110,8 +152,12 @@ async function fetchFeed(url) {
     headers: { 'User-Agent': 'MatchdayTeamNews/1.0 (+https://allanmuma.github.io/mushfootballke/)' },
     signal: AbortSignal.timeout(15000)
   });
-  if (!response.ok) throw new Error(`Sky Sports RSS request failed (${response.status}): ${url}`);
-  return response.text();
+  if (!response.ok) throw new Error(`RSS request failed (${response.status}): ${url}`);
+  const xml = await response.text();
+  if (!/<rss(?:\s|>)/i.test(xml)) {
+    throw new Error(`The response is not an RSS feed: ${url}`);
+  }
+  return xml;
 }
 
 const seed = JSON.parse((await readFile(resolve(seedPath), 'utf8')).replace(/^\uFEFF/, ''));
@@ -121,25 +167,44 @@ if (!Array.isArray(seed.Reports) || !Array.isArray(fixtureData.Fixtures)) {
 }
 
 const now = Date.now();
-const skyReports = [];
+const collectedReports = [];
 const failedSources = [];
+const successfulSourceCounts = new Map(sourceNames.map(name => [name, 0]));
 for (const sourceUrl of sources) {
   try {
-    skyReports.push(...parseFeed(await fetchFeed(sourceUrl), fixtureData.Fixtures, now));
+    const xml = await fetchFeed(sourceUrl.url);
+    collectedReports.push(...parseFeed(xml, fixtureData.Fixtures, sourceUrl, now));
+    successfulSourceCounts.set(sourceUrl.name, successfulSourceCounts.get(sourceUrl.name) + 1);
   } catch (error) {
-    failedSources.push(sourceUrl);
-    console.warn(`::warning::Could not refresh Sky Sports feed ${sourceUrl}: ${error.message}`);
+    failedSources.push(sourceUrl.url);
+    console.warn(`::warning::Could not refresh ${sourceUrl.name} feed ${sourceUrl.url}: ${error.message}`);
   }
 }
 if (failedSources.length === sources.length) {
-  throw new Error('All configured Sky Sports RSS feeds failed to refresh.');
+  throw new Error('All configured football-news RSS feeds failed to refresh.');
+}
+
+const newsSources = {};
+for (const name of sourceNames) {
+  const configuredFeeds = sources.filter(source => source.name === name).length;
+  const successfulFeeds = successfulSourceCounts.get(name);
+  newsSources[name] = unconnectedSources.has(name)
+    ? 'not_configured'
+    : successfulFeeds === configuredFeeds
+      ? 'configured'
+      : successfulFeeds > 0
+        ? 'partial'
+        : 'unavailable';
 }
 
 const uniqueReports = new Map();
-for (const report of [...seed.Reports, ...skyReports]) {
-  const numericPathParts = new URL(report.SourceUrl).pathname.split('/').filter(part => /^\d{6,}$/.test(part));
-  const storyKey = numericPathParts.length > 0 ? numericPathParts[numericPathParts.length - 1] : report.SourceUrl;
-  const key = `${normalize(report.Team)}|${storyKey}`;
+for (const report of [...seed.Reports, ...collectedReports]) {
+  const sourceUrl = new URL(report.SourceUrl);
+  const numericPathParts = sourceUrl.pathname.split('/').filter(part => /^\d{6,}$/.test(part));
+  sourceUrl.search = '';
+  sourceUrl.hash = '';
+  const storyKey = numericPathParts.length > 0 ? numericPathParts[numericPathParts.length - 1] : sourceUrl.toString();
+  const key = `${normalize(report.Team)}|${report.SourceType}|${storyKey}`;
   if (!uniqueReports.has(key)) uniqueReports.set(key, report);
 }
 const reports = [...uniqueReports.values()]
@@ -151,11 +216,14 @@ const feed = {
   ...seed,
   Status: 'configured',
   OfficialStatus: seed.Status === 'configured' ? 'configured' : 'not_configured',
-  SupplementalStatus: failedSources.length > 0 ? 'partial' : 'configured',
+  SupplementalStatus: Object.values(newsSources).every(status => status === 'configured')
+    ? 'configured'
+    : 'partial',
+  NewsSources: newsSources,
   FetchedAtUtc: new Date(now).toISOString(),
   Reports: reports
 };
 const destination = resolve(outputPath);
 await mkdir(dirname(destination), { recursive: true });
 await writeFile(destination, `${JSON.stringify(feed, null, 2)}\n`, 'utf8');
-console.log(`Collected ${skyReports.length} Sky Sports team-news item(s); wrote ${reports.length} report(s) to ${destination}.`);
+console.log(`Collected ${collectedReports.length} media team-news item(s); source status: ${JSON.stringify(newsSources)}; wrote ${reports.length} report(s) to ${destination}.`);

@@ -359,11 +359,11 @@
       list.replaceChildren();
 
       if (teamNewsLoadState === 'loading') {
-        status.textContent = 'Loading verified team reports...';
+        status.textContent = 'Loading sourced team-news reports...';
         return;
       }
       if (teamNewsLoadState === 'error') {
-        status.textContent = 'Verified team-news data could not be loaded.';
+        status.textContent = 'Sourced team-news data could not be loaded.';
         note.textContent = 'The prediction is unchanged and does not include injury adjustments.';
         return;
       }
@@ -373,8 +373,21 @@
       const refreshedText = fetchedAt && Number.isFinite(fetchedAt.getTime())
         ? ` Feed checked ${fetchedAt.toLocaleString()}.`
         : '';
+      const sourceStatuses = teamNewsFeed.NewsSources || {};
+      const activeSources = Object.entries(sourceStatuses)
+        .filter(([, sourceStatus]) => sourceStatus === 'configured' || sourceStatus === 'partial')
+        .map(([sourceName]) => sourceName);
+      const unavailableSources = Object.entries(sourceStatuses)
+        .filter(([, sourceStatus]) => sourceStatus === 'unavailable')
+        .map(([sourceName]) => sourceName);
+      const unconfiguredSources = Object.entries(sourceStatuses)
+        .filter(([, sourceStatus]) => sourceStatus === 'not_configured')
+        .map(([sourceName]) => sourceName);
+      const sourceText = sourceStatuses && Object.keys(sourceStatuses).length > 0
+        ? ` Media feeds: ${activeSources.join(', ') || 'none'}${unavailableSources.length > 0 ? `; unavailable: ${unavailableSources.join(', ')}` : ''}${unconfiguredSources.length > 0 ? `; not connected: ${unconfiguredSources.join(', ')}` : ''}.`
+        : ' Media coverage is not comprehensive; OneFootball is not connected.';
       const coverageText = teamNewsFeed.SupplementalStatus === 'partial'
-        ? ' Sky Sports coverage is partial this refresh.'
+        ? ' Media coverage is partial, not comprehensive.'
         : '';
 
       if (teamNewsFeed.Status === 'not_configured') {
@@ -385,18 +398,14 @@
 
       if (reports.length === 0) {
         status.textContent = `No recent team-news headlines match ${homeTeam} or ${awayTeam}.${refreshedText}${coverageText}`;
-        note.textContent = teamNewsFeed.OfficialStatus === 'configured'
-          ? `Official club reports are primary; Sky Sports is supplemental and not comprehensive. No matching headline does not confirm player availability.${coverageText} Probabilities remain unchanged.`
-          : `Official club reports have not been curated yet. Sky Sports is supplemental and not comprehensive; no matching headline does not confirm player availability.${coverageText} Probabilities remain unchanged.`;
+        note.textContent = `Official club reports are manually curated and partial.${sourceText} No matching headline does not confirm player availability.${coverageText} Probabilities remain unchanged.`;
         return;
       }
 
       status.textContent = `${reports.length} sourced team-news item${reports.length === 1 ? '' : 's'} for this fixture.${refreshedText}${coverageText}`;
-      note.textContent = teamNewsFeed.OfficialStatus === 'configured'
-        ? `Official club reports are primary; Sky Sports items are supplemental and not comprehensive. Verify player availability with the clubs. Probabilities remain unchanged.${coverageText}`
-        : `Official club reports have not been curated yet. Sky Sports items are supplemental and not comprehensive. Verify updates with the clubs. Probabilities remain unchanged.${coverageText}`;
+      note.textContent = `Official club reports are manually curated and partial; media headlines are not club confirmation.${sourceText} Verify player availability with the clubs. Probabilities remain unchanged.${coverageText}`;
       const sortedReports = [...reports].sort((a, b) =>
-        (a.SourceType === 'Sky Sports') - (b.SourceType === 'Sky Sports') ||
+        (a.SourceType !== 'official club') - (b.SourceType !== 'official club') ||
         Date.parse(b.PublishedAtUtc) - Date.parse(a.PublishedAtUtc));
       for (const report of sortedReports) {
         const card = document.createElement('article');
@@ -404,7 +413,9 @@
         const meta = document.createElement('div');
         meta.className = 'team-news-meta';
         const team = document.createElement('span');
-        const sourceLabel = report.SourceType === 'Sky Sports' ? 'Sky Sports · supplemental' : 'Official club';
+        const sourceLabel = report.SourceType === 'official club'
+          ? 'Official club'
+          : `${report.SourceType || 'Media'} · media report`;
         team.textContent = `${report.Team}${report.Player ? ` · ${report.Player}` : ''} · ${sourceLabel}`;
         const published = document.createElement('time');
         published.dateTime = report.PublishedAtUtc;
@@ -425,8 +436,8 @@
         const detail = document.createElement('p');
         detail.textContent = report.Status
           ? `${report.Status}${report.Summary ? ` · ${report.Summary}` : ''}`
-          : report.Summary || (report.SourceType === 'Sky Sports'
-            ? 'Supplemental media report; check the linked article and official club updates.'
+          : report.Summary || (report.SourceType !== 'official club'
+            ? 'Media report; check the linked article and official club updates.'
             : 'Official team update.');
         card.append(meta, link, detail);
         list.append(card);
@@ -442,6 +453,10 @@
         const payload = await response.json();
         if (!response.ok) throw new Error(payload.error || 'Could not load team-news data.');
         if (!Array.isArray(payload.Reports)) throw new Error('Team-news data has an unexpected format.');
+        if (payload.NewsSources !== undefined &&
+            (!payload.NewsSources || typeof payload.NewsSources !== 'object' || Array.isArray(payload.NewsSources))) {
+          throw new Error('Team-news source status has an unexpected format.');
+        }
         const now = Date.now();
         const validStatuses = new Set(['confirmed out', 'doubtful', 'available', 'team news']);
         for (const report of payload.Reports) {
@@ -459,7 +474,7 @@
           }
           if (!Number.isFinite(published) || published > now || source.protocol !== 'https:' ||
               (report.Status && !validStatuses.has(String(report.Status).toLowerCase())) ||
-              (report.SourceType && !['official club', 'Sky Sports'].includes(report.SourceType)) ||
+              (report.SourceType && !['official club', 'Sky Sports', 'BBC Sport', 'OneFootball', 'ESPN'].includes(report.SourceType)) ||
               (report.Player && typeof report.Player !== 'string') ||
               (report.Summary && typeof report.Summary !== 'string')) {
             throw new Error('A team-news report has invalid date, status, or source details.');

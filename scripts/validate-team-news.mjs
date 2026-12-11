@@ -7,7 +7,9 @@ const feed = JSON.parse(content);
 const validFeedStatuses = new Set(['configured', 'not_configured']);
 const validSupplementalStatuses = new Set(['configured', 'not_configured', 'partial']);
 const validReportStatuses = new Set(['confirmed out', 'doubtful', 'available', 'team news']);
-const validSourceTypes = new Set(['official club', 'Sky Sports']);
+const validSourceTypes = new Set(['official club', 'Sky Sports', 'BBC Sport', 'OneFootball', 'ESPN']);
+const validNewsSourceStatuses = new Set(['configured', 'partial', 'unavailable', 'not_configured']);
+const validNewsSources = new Set(['Sky Sports', 'BBC Sport', 'OneFootball', 'ESPN']);
 
 if (!feed || typeof feed !== 'object' || Array.isArray(feed)) {
   throw new Error('Team-news feed must be a JSON object.');
@@ -21,6 +23,16 @@ if ((feed.OfficialStatus && !validFeedStatuses.has(feed.OfficialStatus)) ||
 }
 if (!Array.isArray(feed.Reports)) {
   throw new Error('Team-news feed Reports must be an array.');
+}
+if (feed.NewsSources !== undefined) {
+  if (!feed.NewsSources || typeof feed.NewsSources !== 'object' || Array.isArray(feed.NewsSources)) {
+    throw new Error('Team-news NewsSources must be an object.');
+  }
+  for (const [source, status] of Object.entries(feed.NewsSources)) {
+    if (!validNewsSources.has(source) || !validNewsSourceStatuses.has(status)) {
+      throw new Error(`Team-news source status is invalid for ${source}.`);
+    }
+  }
 }
 if (feed.Status === 'not_configured' && feed.Reports.length > 0) {
   throw new Error('A not_configured feed cannot contain reports.');

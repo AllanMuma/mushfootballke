@@ -42,13 +42,13 @@ jobs:
         run: echo "::warning::1xBet did not provide public fixture metadata to this runner; deploying the last known fixture snapshot."
       - name: Validate curated team-news seed
         run: node scripts/validate-team-news.mjs data/team-news.json
-      - name: Refresh supplemental Sky Sports team news
+      - name: Refresh media team news
         id: team_news_refresh
         continue-on-error: true
         run: node scripts/fetch-team-news.mjs data/team-news.json site/data/fixtures.json site/data/team-news.json
       - name: Report team-news refresh failure
         if: steps.team_news_refresh.outcome == 'failure'
-        run: echo "::warning::Sky Sports team-news feeds could not be refreshed; deploying the checked-in feed snapshot."
+        run: echo "::warning::Football-news RSS feeds could not be refreshed; deploying the checked-in feed snapshot."
       - name: Validate published team-news feed
         run: node scripts/validate-team-news.mjs site/data/team-news.json
       - name: Assemble static site

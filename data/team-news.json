@@ -2,7 +2,13 @@
   "SourcePolicy": "Official club publications first; Sky Sports is a clearly labeled supplement",
   "Status": "configured",
   "OfficialStatus": "configured",
-  "SupplementalStatus": "not_configured",
+  "SupplementalStatus": "partial",
+  "NewsSources": {
+    "Sky Sports": "not_configured",
+    "BBC Sport": "not_configured",
+    "OneFootball": "not_configured",
+    "ESPN": "not_configured"
+  },
   "Reports": [
     {
       "Team": "Everton",
